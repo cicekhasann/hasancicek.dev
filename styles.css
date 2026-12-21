@@ -2546,4 +2546,530 @@ html[data-theme="titanium"] .ticker {
 .ansi-muted { color: #94a3b8; }
 .ansi-bold { font-weight: 700; color: #f8fafc; }
 
+/* ==========================================================================
+   DUAL-VIEW SWITCHER (Studio / OS) & NODEVEIL DESKTOP WINDOW MANAGER
+   ========================================================================== */
+
+.view-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  letter-spacing: 0.04em;
+}
+
+.view-switch__btn {
+  padding: 2px 0;
+  color: var(--dim);
+  border-bottom: 1px solid transparent;
+  transition: color 0.18s ease, border-color 0.18s ease;
+}
+
+.view-switch__btn:hover {
+  color: var(--text);
+}
+
+.view-switch__btn.is-active {
+  color: var(--text);
+  border-bottom-color: var(--text);
+}
+
+.view-switch__sep {
+  color: var(--line-2);
+  user-select: none;
+}
+
+html[data-view="os"] main#main,
+html[data-view="os"] .site-footer,
+html[data-view="os"] .site-nav,
+html[data-view="os"] .nav-toggle,
+html[data-view="os"] .progress {
+  display: none !important;
+}
+
+html[data-view="os"],
+html[data-view="os"] body {
+  overflow: hidden;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.osview {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.osview[hidden] {
+  display: none;
+}
+
+.os-desktop {
+  position: absolute;
+  inset: var(--header-h) 0 74px 0;
+  pointer-events: none;
+}
+
+/* Floating Unix Window */
+.os-win {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  pointer-events: auto;
+  border-radius: 10px;
+  background: rgba(11, 13, 19, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.13);
+  box-shadow: 0 22px 55px rgba(0, 0, 0, 0.58), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  overflow: hidden;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.os-win[hidden] {
+  display: none;
+}
+
+.os-win.is-focused {
+  border-color: rgba(255, 255, 255, 0.28);
+  box-shadow: 0 28px 70px rgba(0, 0, 0, 0.72), 0 0 0 1px rgba(255, 255, 255, 0.06);
+}
+
+.os-win.is-dragging {
+  user-select: none;
+  cursor: grabbing;
+}
+
+/* Default spacious desktop window coordinates */
+.os-win--about {
+  top: 28px;
+  left: max(28px, 4vw);
+  width: min(390px, 34vw);
+}
+
+.os-win--projects {
+  top: 42px;
+  right: max(28px, 4vw);
+  width: min(640px, 52vw);
+}
+
+.os-win--terminal {
+  bottom: 24px;
+  left: max(48px, 8vw);
+  width: min(560px, 46vw);
+}
+
+.os-win--contact {
+  top: 120px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(430px, 90vw);
+}
+
+/* Window Title Bar */
+.os-win__bar {
+  display: grid;
+  grid-template-columns: 52px 1fr 64px;
+  align-items: center;
+  height: 36px;
+  padding: 0 12px;
+  background: rgba(255, 255, 255, 0.035);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  cursor: grab;
+  user-select: none;
+  font-size: 11.5px;
+}
+
+.os-win__bar:active {
+  cursor: grabbing;
+}
+
+.os-win__controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.os-win__btn {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--dim);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.os-win__btn--close:hover {
+  background: rgba(244, 63, 94, 0.22);
+  color: #fda4af;
+}
+
+.os-win__title {
+  text-align: center;
+  color: var(--text);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.os-win__meta {
+  text-align: right;
+  font-size: 10.5px;
+  color: var(--dim);
+}
+
+.os-win__body {
+  padding: 18px;
+}
+
+/* About Window */
+.os-about__top {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 14px;
+}
+
+.os-about__avatar {
+  width: 60px;
+  height: 60px;
+  border-radius: 8px;
+  object-fit: cover;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+}
+
+.os-about__top h1 {
+  font-family: var(--f-display);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--text);
+}
+
+.os-about__role {
+  font-size: 11.5px;
+  color: var(--dim);
+  margin-top: 3px;
+}
+
+.os-about__text {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.os-about__kv {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 11.5px;
+}
+
+.os-about__kv > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.os-about__kv dt { color: var(--dim); }
+.os-about__kv dd { color: var(--text); text-align: right; }
+
+/* Projects File Explorer Window */
+.os-proj {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  padding: 0;
+  min-height: 290px;
+}
+
+.os-proj__sidebar {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  background: rgba(255, 255, 255, 0.02);
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.os-proj__item {
+  text-align: left;
+  padding: 8px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--muted);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.os-proj__item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text);
+}
+
+.os-proj__item.is-selected {
+  background: rgba(255, 255, 255, 0.11);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.os-proj__detail {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.os-proj__path {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.os-proj__lang {
+  font-size: 11px;
+  color: var(--dim);
+}
+
+.os-proj__desc {
+  font-size: 0.89rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.os-proj__tree {
+  margin-top: 2px;
+  padding: 10px 12px;
+  border-radius: 6px;
+  background: rgba(0, 0, 0, 0.34);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+}
+
+.os-proj__tree-lbl {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+  margin-bottom: 6px;
+}
+
+.os-proj__files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.os-proj__actions {
+  margin-top: auto;
+  padding-top: 8px;
+  display: flex;
+  gap: 8px;
+}
+
+.os-btn {
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.os-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.os-btn--primary {
+  background: var(--text);
+  color: #07080c;
+  border-color: var(--text);
+  font-weight: 600;
+}
+
+.os-btn--primary:hover {
+  background: var(--accent-2);
+  color: #07080c;
+}
+
+/* Embedded zsh Terminal Window */
+.os-term {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  font-size: 12px;
+  line-height: 1.5;
+  background: rgba(5, 7, 11, 0.72);
+}
+
+.os-term__out {
+  min-height: 116px;
+  max-height: 170px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: var(--muted);
+}
+
+.os-term__line { white-space: pre-wrap; word-break: break-word; }
+.os-term__line.is-cmd { color: var(--text); font-weight: 600; margin-top: 4px; }
+.os-term__line.is-dim { color: var(--dim); }
+.os-term__line.is-err { color: #fb7185; }
+
+.os-term__form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.os-term__prompt {
+  color: #4ade80;
+  white-space: nowrap;
+}
+
+.os-term__input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: var(--text);
+  font-size: 12px;
+}
+
+/* Contact Window */
+.os-contact__text {
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--muted);
+  margin-bottom: 14px;
+}
+
+.os-contact__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.09);
+  font-size: 12px;
+}
+
+.os-contact__row a {
+  color: var(--text);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.24);
+}
+
+/* Bottom Floating Dock (Rauno-inspired tactile bar) */
+.os-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  transform: translateX(-50%);
+  z-index: 95;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 8px;
+  border-radius: 14px;
+  background: rgba(11, 13, 19, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+  max-width: calc(100vw - 24px);
+  overflow-x: auto;
+}
+
+.os-dock__btn {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 7px 12px 5px;
+  border-radius: 9px;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: transform 0.18s var(--ease), background 0.18s ease, color 0.18s ease;
+}
+
+.os-dock__btn:hover {
+  transform: translateY(-3px);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
+}
+
+.os-dock__dot {
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: transparent;
+  transition: background 0.18s ease;
+}
+
+.os-dock__btn.is-running .os-dock__dot {
+  background: var(--text);
+}
+
+.os-dock__btn--subtle {
+  color: var(--dim);
+  padding-bottom: 7px;
+}
+
+.os-dock__sep {
+  width: 1px;
+  height: 20px;
+  background: rgba(255, 255, 255, 0.12);
+  margin: 0 4px;
+}
+
+/* Mobile Window Manager (single active window + dock switcher) */
+@media (max-width: 820px) {
+  .os-desktop {
+    inset: var(--header-h) 12px 76px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .os-win {
+    position: relative;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    transform: none !important;
+    width: 100% !important;
+    max-height: 100%;
+    overflow-y: auto;
+  }
+  .os-proj {
+    grid-template-columns: 1fr;
+  }
+  .os-proj__sidebar {
+    flex-direction: row;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  }
+  .os-dock__btn {
+    padding: 6px 9px 4px;
+    font-size: 10.5px;
+  }
+}
+
 

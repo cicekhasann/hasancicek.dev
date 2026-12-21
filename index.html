@@ -42,16 +42,19 @@
   <!-- Preload hero portrait -->
   <link rel="preload" as="image" href="assets/portre-titanium.webp?v=20261110b" type="image/webp" fetchpriority="high">
 
-  <link rel="stylesheet" href="styles.css?v=20261221b">
+  <link rel="stylesheet" href="styles.css?v=20261221e">
 
-  <!-- Pre-paint JS & Theme flag -->
+  <!-- Pre-paint JS & Theme/View flags -->
   <script>
     (function () {
       var d = document.documentElement;
       d.classList.replace('no-js', 'js');
       try {
-        var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('hc-theme') || 'titanium';
+        var qs = new URLSearchParams(location.search);
+        var t = qs.get('theme') || localStorage.getItem('hc-theme') || 'titanium';
         if (t !== 'amethyst') d.setAttribute('data-theme', t);
+        var v = qs.get('view') || localStorage.getItem('hc-view') || 'studio';
+        if (v === 'os') d.setAttribute('data-view', 'os');
       } catch (e) {}
       if (location.search.indexOf('noloader') === -1 && location.search.indexOf('noswarm') === -1) {
         d.classList.add('is-loading');
@@ -156,6 +159,13 @@
             <li><a href="#contact" data-nav-link><span>04</span>Contact</a></li>
           </ul>
         </nav>
+
+        <!-- Dual-View Mode Switcher (Studio / OS) -->
+        <div class="view-switch mono" role="group" aria-label="Switch portfolio layout">
+          <button type="button" class="view-switch__btn is-active" data-view-btn="studio" aria-pressed="true">Studio</button>
+          <span class="view-switch__sep" aria-hidden="true">/</span>
+          <button type="button" class="view-switch__btn" data-view-btn="os" aria-pressed="false">OS</button>
+        </div>
 
         <!-- Integrated Header Palette Switcher (Default: Titanium Platinum) -->
         <div class="theme-picker" data-theme-dock role="group" aria-label="Select color theme">
@@ -875,6 +885,141 @@
   </footer>
 
   <!-- ====================================================================
+       ALTERNATE VIEW: NODEVEIL OS (Interactive Floating Window Manager)
+       ==================================================================== -->
+  <section id="os-view" class="osview" aria-label="Nodeveil OS — Interactive Desktop View" hidden>
+    <div id="os-desktop" class="os-desktop">
+      <!-- Window 1: ~/about.txt -->
+      <article class="os-win os-win--about" data-win="about" aria-label="about.txt">
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close about.txt">×</button>
+          </div>
+          <span class="os-win__title">~/about.txt</span>
+          <span class="os-win__meta">UTF-8</span>
+        </header>
+        <div class="os-win__body os-about">
+          <div class="os-about__top">
+            <img src="assets/portre-titanium.webp?v=20261110b" alt="Hasan Çiçek" width="68" height="68" class="os-about__avatar">
+            <div>
+              <h1>Hasan Çiçek</h1>
+              <p class="mono os-about__role">Systems &amp; Backend Engineer</p>
+            </div>
+          </div>
+          <p class="os-about__text">
+            I build the quiet parts of software — resilient infrastructure, high-throughput Go/Rust/C services, and security-first architectures that hold when traffic isn't polite.
+          </p>
+          <dl class="os-about__kv mono">
+            <div><dt>BASE</dt><dd>Linux · FreeBSD · Bare-Metal</dd></div>
+            <div><dt>STACK</dt><dd>Go · Rust · C · SQL · eBPF</dd></div>
+            <div><dt>MODE</dt><dd>Remote · Async-First · Worldwide</dd></div>
+          </dl>
+        </div>
+      </article>
+
+      <!-- Window 2: ~/projects (File Explorer) -->
+      <article class="os-win os-win--projects is-focused" data-win="projects" aria-label="projects explorer">
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close projects">×</button>
+          </div>
+          <span class="os-win__title">~/projects — file browser</span>
+          <span class="os-win__meta">5 items</span>
+        </header>
+        <div class="os-win__body os-proj">
+          <aside class="os-proj__sidebar mono" aria-label="Project folders">
+            <button type="button" class="os-proj__item is-selected" data-os-proj="cvegrid">cvegrid/</button>
+            <button type="button" class="os-proj__item" data-os-proj="packetveil">packetveil/</button>
+            <button type="button" class="os-proj__item" data-os-proj="ringlimit">ringlimit/</button>
+            <button type="button" class="os-proj__item" data-os-proj="walkv">walkv/</button>
+            <button type="button" class="os-proj__item" data-os-proj="tlsvault">tlsvault/</button>
+          </aside>
+          <div class="os-proj__detail">
+            <div class="os-proj__path mono" data-os-proj-title>~/projects/cvegrid</div>
+            <div class="os-proj__lang mono" data-os-proj-lang>Go · Bubbletea · SQLite</div>
+            <p class="os-proj__desc" data-os-proj-desc></p>
+            <div class="os-proj__tree">
+              <div class="os-proj__tree-lbl mono">FILES</div>
+              <ul class="os-proj__files mono" data-os-proj-files></ul>
+            </div>
+            <div class="os-proj__actions mono">
+              <button type="button" class="os-btn os-btn--primary" data-os-proj-run data-demo-open="cvegrid">Run Terminal ↗</button>
+              <a class="os-btn" data-os-proj-gh href="https://github.com/cicekhasann/cvegrid" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <!-- Window 3: zsh — hasan@nodeveil -->
+      <article class="os-win os-win--terminal" data-win="terminal" aria-label="zsh terminal">
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close terminal">×</button>
+          </div>
+          <span class="os-win__title">zsh — hasan@nodeveil</span>
+          <span class="os-win__meta">ttys001</span>
+        </header>
+        <div class="os-win__body os-term mono">
+          <div class="os-term__out" id="os-term-out" role="log" aria-live="polite">
+            <div class="os-term__line">Last login: today on ttys001 — Nodeveil Edge</div>
+            <div class="os-term__line is-dim">Drag any window by its title bar. Type `neofetch`, `ls`, `open cvegrid`, or `fluid`.</div>
+          </div>
+          <form class="os-term__form" id="os-term-form" autocomplete="off">
+            <label class="sr-only" for="os-term-input">Terminal command</label>
+            <span class="os-term__prompt" aria-hidden="true">hasan@nodeveil ~ %</span>
+            <input id="os-term-input" class="os-term__input mono" type="text" placeholder="neofetch" spellcheck="false">
+          </form>
+        </div>
+      </article>
+
+      <!-- Window 4: ~/contact.vcf (Opens from Dock) -->
+      <article class="os-win os-win--contact" data-win="contact" aria-label="contact.vcf" hidden>
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close contact">×</button>
+          </div>
+          <span class="os-win__title">~/contact.vcf</span>
+          <span class="os-win__meta">DIRECT</span>
+        </header>
+        <div class="os-win__body os-contact">
+          <p class="os-contact__text">Available for systems architecture, backend engineering, and security reviews. Usually reply within 24h.</p>
+          <div class="os-contact__row mono">
+            <a href="mailto:hello@hasancicek.dev">hello@hasancicek.dev</a>
+            <button type="button" class="os-btn" data-os-copy>Copy</button>
+          </div>
+          <div class="os-contact__row mono">
+            <a href="https://github.com/cicekhasann" target="_blank" rel="noopener noreferrer">github.com/cicekhasann ↗</a>
+            <span>Turkish · English</span>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <!-- Floating Bottom Dock -->
+    <nav class="os-dock mono" aria-label="Desktop applications">
+      <button type="button" class="os-dock__btn" data-os-open="about">
+        <span>about.txt</span>
+        <i class="os-dock__dot" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="os-dock__btn" data-os-open="projects">
+        <span>projects/</span>
+        <i class="os-dock__dot" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="os-dock__btn" data-os-open="terminal">
+        <span>zsh</span>
+        <i class="os-dock__dot" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="os-dock__btn" data-os-open="contact">
+        <span>contact.vcf</span>
+        <i class="os-dock__dot" aria-hidden="true"></i>
+      </button>
+      <span class="os-dock__sep" aria-hidden="true"></span>
+      <button type="button" class="os-dock__btn os-dock__btn--subtle" data-os-reset title="Reset window positions">Reset</button>
+      <button type="button" class="os-dock__btn os-dock__btn--subtle" data-view-btn="studio" title="Switch back to Studio">Studio</button>
+    </nav>
+  </section>
+
+  <!-- ====================================================================
        AUTHENTIC UNIX TERMINAL SHELL
        ==================================================================== -->
   <div id="sandbox-modal" class="sandbox-modal" role="dialog" aria-modal="true" aria-hidden="true">
@@ -908,6 +1053,7 @@
 
   <!-- Core Portfolio Scripts -->
   <script defer src="fluid-background.js?v=20261221b"></script>
+  <script defer src="desktop-os.js?v=20261221e"></script>
   <script defer src="script.js?v=20261221b"></script>
   <script defer src="hasan-scene.js?v=20261111b"></script>
 </body>
