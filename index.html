@@ -42,7 +42,7 @@
   <!-- Preload hero portrait -->
   <link rel="preload" as="image" href="assets/portre-titanium.webp?v=20261110b" type="image/webp" fetchpriority="high">
 
-  <link rel="stylesheet" href="styles.css?v=20261221e">
+  <link rel="stylesheet" href="styles.css?v=20261221f">
 
   <!-- Pre-paint JS & Theme/View flags -->
   <script>
@@ -894,6 +894,8 @@
         <header class="os-win__bar mono">
           <div class="os-win__controls">
             <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close about.txt">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize about.txt">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize about.txt" aria-pressed="false">□</button>
           </div>
           <span class="os-win__title">~/about.txt</span>
           <span class="os-win__meta">UTF-8</span>
@@ -915,6 +917,7 @@
             <div><dt>MODE</dt><dd>Remote · Async-First · Worldwide</dd></div>
           </dl>
         </div>
+        <span class="os-win__resize" aria-hidden="true"></span>
       </article>
 
       <!-- Window 2: ~/projects (File Explorer) -->
@@ -922,6 +925,8 @@
         <header class="os-win__bar mono">
           <div class="os-win__controls">
             <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close projects">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize projects">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize projects" aria-pressed="false">□</button>
           </div>
           <span class="os-win__title">~/projects — file browser</span>
           <span class="os-win__meta">5 items</span>
@@ -948,6 +953,7 @@
             </div>
           </div>
         </div>
+        <span class="os-win__resize" aria-hidden="true"></span>
       </article>
 
       <!-- Window 3: zsh — hasan@nodeveil -->
@@ -955,6 +961,8 @@
         <header class="os-win__bar mono">
           <div class="os-win__controls">
             <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close terminal">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize terminal">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize terminal" aria-pressed="false">□</button>
           </div>
           <span class="os-win__title">zsh — hasan@nodeveil</span>
           <span class="os-win__meta">ttys001</span>
@@ -962,7 +970,7 @@
         <div class="os-win__body os-term mono">
           <div class="os-term__out" id="os-term-out" role="log" aria-live="polite">
             <div class="os-term__line">Last login: today on ttys001 — Nodeveil Edge</div>
-            <div class="os-term__line is-dim">Drag any window by its title bar. Type `neofetch`, `ls`, `open cvegrid`, or `fluid`.</div>
+            <div class="os-term__line is-dim">Try `neofetch`, `ls`, `open cvegrid`, or `fluid`. Tab completes · Ctrl+K opens launcher.</div>
           </div>
           <form class="os-term__form" id="os-term-form" autocomplete="off">
             <label class="sr-only" for="os-term-input">Terminal command</label>
@@ -970,6 +978,7 @@
             <input id="os-term-input" class="os-term__input mono" type="text" placeholder="neofetch" spellcheck="false">
           </form>
         </div>
+        <span class="os-win__resize" aria-hidden="true"></span>
       </article>
 
       <!-- Window 4: ~/contact.vcf (Opens from Dock) -->
@@ -977,6 +986,8 @@
         <header class="os-win__bar mono">
           <div class="os-win__controls">
             <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close contact">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize contact">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize contact" aria-pressed="false">□</button>
           </div>
           <span class="os-win__title">~/contact.vcf</span>
           <span class="os-win__meta">DIRECT</span>
@@ -992,31 +1003,68 @@
             <span>Turkish · English</span>
           </div>
         </div>
+        <span class="os-win__resize" aria-hidden="true"></span>
       </article>
     </div>
 
     <!-- Floating Bottom Dock -->
     <nav class="os-dock mono" aria-label="Desktop applications">
       <button type="button" class="os-dock__btn" data-os-open="about">
-        <span>about.txt</span>
+        <span class="os-dock__label">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3.5 2.5h6l3 3v8h-9z"/><path d="M9.5 2.5v3h3"/></svg>
+          <span>about.txt</span>
+        </span>
         <i class="os-dock__dot" aria-hidden="true"></i>
       </button>
       <button type="button" class="os-dock__btn" data-os-open="projects">
-        <span>projects/</span>
+        <span class="os-dock__label">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4.5h4.5l1.5 1.5h6v7.5H2z"/></svg>
+          <span>projects/</span>
+        </span>
         <i class="os-dock__dot" aria-hidden="true"></i>
       </button>
       <button type="button" class="os-dock__btn" data-os-open="terminal">
-        <span>zsh</span>
+        <span class="os-dock__label">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 6.5 7.5 8 5 9.5M8.5 9.5h2.5"/></svg>
+          <span>zsh</span>
+        </span>
         <i class="os-dock__dot" aria-hidden="true"></i>
       </button>
       <button type="button" class="os-dock__btn" data-os-open="contact">
-        <span>contact.vcf</span>
+        <span class="os-dock__label">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="m2.5 4.5 5.5 4 5.5-4"/></svg>
+          <span>contact.vcf</span>
+        </span>
         <i class="os-dock__dot" aria-hidden="true"></i>
       </button>
       <span class="os-dock__sep" aria-hidden="true"></span>
+      <button type="button" class="os-dock__btn os-dock__btn--subtle" data-os-palette title="Command Palette (Ctrl+K)">⌘K</button>
       <button type="button" class="os-dock__btn os-dock__btn--subtle" data-os-reset title="Reset window positions">Reset</button>
       <button type="button" class="os-dock__btn os-dock__btn--subtle" data-view-btn="studio" title="Switch back to Studio">Studio</button>
     </nav>
+
+    <!-- Command Palette (Ctrl+K / Cmd+K) -->
+    <div id="os-palette" class="os-palette" role="dialog" aria-modal="true" aria-label="Command palette" hidden>
+      <div class="os-palette__box mono">
+        <div class="os-palette__top">
+          <span class="os-palette__prompt" aria-hidden="true">&gt;</span>
+          <input id="os-palette-input" class="os-palette__input mono" type="text" placeholder="Type a command, window, project, or theme..." autocomplete="off" spellcheck="false">
+          <kbd class="os-palette__esc">ESC</kbd>
+        </div>
+        <ul id="os-palette-list" class="os-palette__list"></ul>
+      </div>
+    </div>
+
+    <!-- Desktop Right-Click Context Menu -->
+    <div id="os-ctx" class="os-ctx mono" role="menu" hidden>
+      <button type="button" role="menuitem" data-ctx-action="terminal">Open Terminal</button>
+      <button type="button" role="menuitem" data-ctx-action="projects">Open Projects</button>
+      <button type="button" role="menuitem" data-ctx-action="palette">Command Palette <span>⌘K</span></button>
+      <div class="os-ctx__sep" aria-hidden="true"></div>
+      <button type="button" role="menuitem" data-ctx-action="fluid">Fluid Burst</button>
+      <button type="button" role="menuitem" data-ctx-action="reset">Reset Windows</button>
+      <button type="button" role="menuitem" data-ctx-action="studio">Switch to Studio</button>
+    </div>
   </section>
 
   <!-- ====================================================================
@@ -1053,7 +1101,7 @@
 
   <!-- Core Portfolio Scripts -->
   <script defer src="fluid-background.js?v=20261221b"></script>
-  <script defer src="desktop-os.js?v=20261221e"></script>
+  <script defer src="desktop-os.js?v=20261221f"></script>
   <script defer src="script.js?v=20261221b"></script>
   <script defer src="hasan-scene.js?v=20261111b"></script>
 </body>

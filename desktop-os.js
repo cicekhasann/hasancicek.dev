@@ -1,18 +1,25 @@
 /* ============================================================================
-   hasancicek.dev — Nodeveil OS (Interactive Floating Window Manager)
+   hasancicek.dev — Nodeveil OS (Polished Floating Window Manager)
    ----------------------------------------------------------------------------
-   Alternate desktop-OS view mode ("os") alongside "studio":
-   - Draggable, focusable, closable Unix-style floating windows
-   - Bottom Dock to open/focus/reset windows
-   - File-explorer Projects window linked to real interactive CLI demos
-   - Embedded zsh window with `neofetch`, `ls`, `cat`, `open`, `fluid`
-   - Live WebGL fluid background acts as the interactive desktop wallpaper
+   - Drag, resize (corner handle), double-click maximize/restore, minimize, close
+   - Keyboard: Ctrl/Cmd+K Command Palette, Esc to close palette / active window
+   - Right-click Unix desktop context menu
+   - Theme-synced portrait in ~/about.txt
+   - zsh shell with ArrowUp/Down history & Tab autocomplete
+   - Continuous WebGL fluid background as live desktop wallpaper
    ========================================================================== */
 (function (global) {
   'use strict';
 
   var root = document.documentElement;
   var STORAGE_KEY = 'hc-view';
+
+  var PORTRAITS = {
+    amethyst: 'assets/portre-aurora.webp?v=20261110b',
+    crimson:  'assets/portre-crimson.webp?v=20261110b',
+    sapphire: 'assets/portre-sapphire.webp?v=20261110b',
+    titanium: 'assets/portre-titanium.webp?v=20261110b'
+  };
 
   var PROJECTS = {
     cvegrid: {
@@ -62,15 +69,25 @@
     if (!api || !api.getInstance) return;
     var inst = api.getInstance();
     if (!inst || !inst.splat) return;
-    for (var i = 0; i < 2; i++) {
+    for (var i = 0; i < 3; i++) {
       var a = Math.random() * Math.PI * 2;
       inst.splat(
-        0.25 + Math.random() * 0.5,
-        0.25 + Math.random() * 0.5,
-        Math.cos(a) * 560,
-        Math.sin(a) * 560,
-        { r: 0.45 + Math.random() * 0.45, g: 0.35 + Math.random() * 0.45, b: 0.55 + Math.random() * 0.4 }
+        0.22 + Math.random() * 0.56,
+        0.22 + Math.random() * 0.56,
+        Math.cos(a) * 600,
+        Math.sin(a) * 600,
+        { r: 0.45 + Math.random() * 0.48, g: 0.35 + Math.random() * 0.48, b: 0.55 + Math.random() * 0.42 }
       );
+    }
+  }
+
+  function syncThemePortrait() {
+    var img = document.querySelector('.os-about__avatar');
+    if (!img) return;
+    var theme = root.getAttribute('data-theme') || 'amethyst';
+    var nextSrc = PORTRAITS[theme] || PORTRAITS.titanium;
+    if (img.getAttribute('src') !== nextSrc) {
+      img.setAttribute('src', nextSrc);
     }
   }
 
@@ -109,11 +126,11 @@
   }
 
   /* --------------------------------------------------------------------------
-     Window Manager (Drag, Focus, Open/Close, Reset Layout)
+     Window Manager (Drag, Resize, Maximize, Minimize, Close, Focus, Reset)
      -------------------------------------------------------------------------- */
   function initWindowManager() {
     var desktop = document.getElementById('os-desktop');
-    if (!desktop) return;
+    if (!desktop) return null;
 
     var windows = Array.prototype.slice.call(desktop.querySelectorAll('.os-win'));
     var zTop = 20;
@@ -137,25 +154,46 @@
       }
     }
 
+    function getFocusedWindow() {
+      return desktop.querySelector('.os-win.is-focused:not([hidden])');
+    }
+
     function openWindow(id) {
       var win = desktop.querySelector('.os-win[data-win="' + id + '"]');
       if (!win) return;
-      // On mobile (<= 820px), show one window at a time like a clean mobile WM
       if (global.innerWidth <= 820) {
         for (var i = 0; i < windows.length; i++) {
           if (windows[i] !== win) windows[i].setAttribute('hidden', '');
         }
       }
+      var wasHidden = win.hasAttribute('hidden');
       win.removeAttribute('hidden');
+      if (wasHidden) {
+        win.classList.remove('is-opening');
+        void win.offsetWidth;
+        win.classList.add('is-opening');
+      }
       focusWindow(win);
       syncDockState();
+      if (id === 'terminal') {
+        var inp = document.getElementById('os-term-input');
+        if (inp) global.setTimeout(function () { inp.focus(); }, 40);
+      }
     }
 
     function closeWindow(win) {
       if (!win) return;
+      win.classList.remove('is-maximized', 'is-focused', 'is-opening');
       win.setAttribute('hidden', '');
-      win.classList.remove('is-focused');
       syncDockState();
+    }
+
+    function toggleMaximize(win) {
+      if (!win || global.innerWidth <= 820) return;
+      focusWindow(win);
+      var isMax = win.classList.toggle('is-maximized');
+      var maxBtn = win.querySelector('[data-win-max]');
+      if (maxBtn) maxBtn.setAttribute('aria-pressed', isMax ? 'true' : 'false');
     }
 
     function resetLayout() {
@@ -164,7 +202,12 @@
         var w = windows[i];
         w.style.left = '';
         w.style.top = '';
+        w.style.right = '';
+        w.style.bottom = '';
+        w.style.width = '';
+        w.style.height = '';
         w.style.transform = '';
+        w.classList.remove('is-maximized', 'is-opening');
         var id = w.getAttribute('data-win');
         if (isMobile) {
           if (id === 'about') w.removeAttribute('hidden');
@@ -178,7 +221,6 @@
       syncDockState();
     }
 
-    // Bind dragging & focus on every window
     windows.forEach(function (win) {
       win.addEventListener('pointerdown', function () {
         focusWindow(win);
@@ -192,49 +234,123 @@
         });
       }
 
+      var minBtn = win.querySelector('[data-win-min]');
+      if (minBtn) {
+        minBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          closeWindow(win);
+        });
+      }
+
+      var maxBtn = win.querySelector('[data-win-max]');
+      if (maxBtn) {
+        maxBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          toggleMaximize(win);
+        });
+      }
+
+      // Title bar drag & double-click maximize
       var bar = win.querySelector('.os-win__bar');
-      if (!bar) return;
+      if (bar) {
+        bar.addEventListener('dblclick', function (e) {
+          if (e.target.closest('button')) return;
+          toggleMaximize(win);
+        });
 
-      bar.addEventListener('pointerdown', function (e) {
-        if (global.innerWidth <= 820) return;
-        if (e.target.closest('button')) return;
-        e.preventDefault();
-        focusWindow(win);
+        bar.addEventListener('pointerdown', function (e) {
+          if (global.innerWidth <= 820 || win.classList.contains('is-maximized')) return;
+          if (e.target.closest('button')) return;
+          e.preventDefault();
+          focusWindow(win);
 
-        var rect = win.getBoundingClientRect();
-        var parentRect = desktop.getBoundingClientRect();
-        var offsetX = e.clientX - rect.left;
-        var offsetY = e.clientY - rect.top;
+          var rect = win.getBoundingClientRect();
+          var parentRect = desktop.getBoundingClientRect();
+          var offsetX = e.clientX - rect.left;
+          var offsetY = e.clientY - rect.top;
 
-        win.classList.add('is-dragging');
-        bar.setPointerCapture(e.pointerId);
+          win.style.right = 'auto';
+          win.style.bottom = 'auto';
+          win.style.transform = 'none';
+          win.style.left = Math.round(rect.left - parentRect.left) + 'px';
+          win.style.top = Math.round(rect.top - parentRect.top) + 'px';
 
-        function onMove(ev) {
-          var nextLeft = ev.clientX - parentRect.left - offsetX;
-          var nextTop = ev.clientY - parentRect.top - offsetY;
-          var maxLeft = Math.max(0, parentRect.width - rect.width);
-          var maxTop = Math.max(0, parentRect.height - 44);
-          nextLeft = Math.max(-rect.width * 0.35, Math.min(nextLeft, maxLeft + rect.width * 0.35));
-          nextTop = Math.max(0, Math.min(nextTop, maxTop));
-          win.style.left = Math.round(nextLeft) + 'px';
-          win.style.top = Math.round(nextTop) + 'px';
-        }
+          win.classList.add('is-dragging');
+          bar.setPointerCapture(e.pointerId);
 
-        function onUp(ev) {
-          win.classList.remove('is-dragging');
-          try { bar.releasePointerCapture(ev.pointerId); } catch (err) {}
-          bar.removeEventListener('pointermove', onMove);
-          bar.removeEventListener('pointerup', onUp);
-          bar.removeEventListener('pointercancel', onUp);
-        }
+          function onMove(ev) {
+            var nextLeft = ev.clientX - parentRect.left - offsetX;
+            var nextTop = ev.clientY - parentRect.top - offsetY;
+            var maxLeft = Math.max(0, parentRect.width - rect.width);
+            var maxTop = Math.max(0, parentRect.height - 44);
+            nextLeft = Math.max(-rect.width * 0.35, Math.min(nextLeft, maxLeft + rect.width * 0.35));
+            nextTop = Math.max(0, Math.min(nextTop, maxTop));
+            win.style.left = Math.round(nextLeft) + 'px';
+            win.style.top = Math.round(nextTop) + 'px';
+          }
 
-        bar.addEventListener('pointermove', onMove);
-        bar.addEventListener('pointerup', onUp);
-        bar.addEventListener('pointercancel', onUp);
-      });
+          function onUp(ev) {
+            win.classList.remove('is-dragging');
+            try { bar.releasePointerCapture(ev.pointerId); } catch (err) {}
+            bar.removeEventListener('pointermove', onMove);
+            bar.removeEventListener('pointerup', onUp);
+            bar.removeEventListener('pointercancel', onUp);
+          }
+
+          bar.addEventListener('pointermove', onMove);
+          bar.addEventListener('pointerup', onUp);
+          bar.addEventListener('pointercancel', onUp);
+        });
+      }
+
+      // Corner resize handle
+      var grip = win.querySelector('.os-win__resize');
+      if (grip) {
+        grip.addEventListener('pointerdown', function (e) {
+          if (global.innerWidth <= 820 || win.classList.contains('is-maximized')) return;
+          e.preventDefault();
+          e.stopPropagation();
+          focusWindow(win);
+
+          var rect = win.getBoundingClientRect();
+          var parentRect = desktop.getBoundingClientRect();
+          var startX = e.clientX;
+          var startY = e.clientY;
+          var startW = rect.width;
+          var startH = rect.height;
+
+          win.style.right = 'auto';
+          win.style.bottom = 'auto';
+          win.style.transform = 'none';
+          win.style.left = Math.round(rect.left - parentRect.left) + 'px';
+          win.style.top = Math.round(rect.top - parentRect.top) + 'px';
+          win.classList.add('is-dragging');
+          grip.setPointerCapture(e.pointerId);
+
+          function onResizeMove(ev) {
+            var maxW = parentRect.width - (rect.left - parentRect.left) - 12;
+            var maxH = parentRect.height - (rect.top - parentRect.top) - 12;
+            var nextW = Math.max(320, Math.min(startW + (ev.clientX - startX), maxW));
+            var nextH = Math.max(200, Math.min(startH + (ev.clientY - startY), maxH));
+            win.style.width = Math.round(nextW) + 'px';
+            win.style.height = Math.round(nextH) + 'px';
+          }
+
+          function onResizeUp(ev) {
+            win.classList.remove('is-dragging');
+            try { grip.releasePointerCapture(ev.pointerId); } catch (err) {}
+            grip.removeEventListener('pointermove', onResizeMove);
+            grip.removeEventListener('pointerup', onResizeUp);
+            grip.removeEventListener('pointercancel', onResizeUp);
+          }
+
+          grip.addEventListener('pointermove', onResizeMove);
+          grip.addEventListener('pointerup', onResizeUp);
+          grip.addEventListener('pointercancel', onResizeUp);
+        });
+      }
     });
 
-    // Dock bindings
     var dockBtns = document.querySelectorAll('[data-os-open]');
     for (var i = 0; i < dockBtns.length; i++) {
       dockBtns[i].addEventListener('click', function () {
@@ -251,10 +367,17 @@
     }
 
     resetLayout();
+
+    return {
+      openWindow: openWindow,
+      closeWindow: closeWindow,
+      getFocusedWindow: getFocusedWindow,
+      resetLayout: resetLayout
+    };
   }
 
   /* --------------------------------------------------------------------------
-     Projects File Explorer inside ~/projects Window
+     Projects File Explorer
      -------------------------------------------------------------------------- */
   function initProjectsExplorer() {
     var items = document.querySelectorAll('[data-os-proj]');
@@ -296,13 +419,25 @@
   }
 
   /* --------------------------------------------------------------------------
-     Embedded zsh Terminal Window
+     Embedded zsh Terminal Window (History + Tab Autocomplete)
      -------------------------------------------------------------------------- */
   function initOsTerminal() {
+    var body = document.querySelector('.os-term');
     var out = document.getElementById('os-term-out');
     var form = document.getElementById('os-term-form');
     var input = document.getElementById('os-term-input');
     if (!out || !form || !input) return;
+
+    var history = [];
+    var histIdx = -1;
+    var BASE_CMDS = ['help', 'neofetch', 'ls', 'ls projects', 'cat about.txt', 'open ', 'fluid', 'studio', 'clear'];
+    var PROJ_NAMES = Object.keys(PROJECTS);
+
+    if (body) {
+      body.addEventListener('click', function (e) {
+        if (!e.target.closest('a, button')) input.focus();
+      });
+    }
 
     function writeLine(text, cls) {
       var div = document.createElement('div');
@@ -315,7 +450,8 @@
     var CMDS = {
       help: function () {
         return [
-          'commands: neofetch, ls, cat about.txt, open <proj>, fluid, studio, clear'
+          'commands: neofetch, ls, cat about.txt, open <proj>, fluid, studio, clear',
+          'tips: Tab autocompletes commands & projects · ↑/↓ cycles history · Ctrl+K opens launcher'
         ];
       },
       neofetch: function () {
@@ -352,12 +488,45 @@
       }
     };
 
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (histIdx > 0) {
+          histIdx--;
+          input.value = history[histIdx] || '';
+        }
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (histIdx < history.length - 1) {
+          histIdx++;
+          input.value = history[histIdx] || '';
+        } else {
+          histIdx = history.length;
+          input.value = '';
+        }
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        var val = input.value;
+        var lower = val.toLowerCase();
+        if (lower.indexOf('open ') === 0) {
+          var prefix = lower.slice(5);
+          var matchProj = PROJ_NAMES.find(function (p) { return p.indexOf(prefix) === 0; });
+          if (matchProj) input.value = 'open ' + matchProj;
+        } else if (lower.length > 0) {
+          var matchCmd = BASE_CMDS.find(function (c) { return c.indexOf(lower) === 0; });
+          if (matchCmd) input.value = matchCmd;
+        }
+      }
+    });
+
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       var raw = (input.value || '').trim();
       input.value = '';
       if (!raw) return;
 
+      history.push(raw);
+      histIdx = history.length;
       writeLine('hasan@nodeveil ~ % ' + raw, 'is-cmd');
       var lower = raw.toLowerCase();
 
@@ -388,6 +557,197 @@
 
       writeLine('zsh: command not found: ' + raw + ' (try "help" or "neofetch")', 'is-err');
     });
+  }
+
+  /* --------------------------------------------------------------------------
+     Command Palette (Ctrl+K / Cmd+K)
+     -------------------------------------------------------------------------- */
+  function initCommandPalette(wm) {
+    var modal = document.getElementById('os-palette');
+    var input = document.getElementById('os-palette-input');
+    var list = document.getElementById('os-palette-list');
+    if (!modal || !input || !list || !wm) return null;
+
+    function clickTheme(theme) {
+      var b = document.querySelector('[data-theme-btn="' + theme + '"]');
+      if (b) b.click();
+    }
+
+    function openDemo(proj) {
+      var trigger = document.querySelector('[data-demo-open="' + proj + '"]');
+      if (trigger) trigger.click();
+    }
+
+    var ACTIONS = [
+      { label: 'Open ~/about.txt',         group: 'Window',  run: function () { wm.openWindow('about'); } },
+      { label: 'Open ~/projects',          group: 'Window',  run: function () { wm.openWindow('projects'); } },
+      { label: 'Open zsh terminal',        group: 'Window',  run: function () { wm.openWindow('terminal'); } },
+      { label: 'Open ~/contact.vcf',       group: 'Window',  run: function () { wm.openWindow('contact'); } },
+      { label: 'Run cvegrid CLI',          group: 'Project', run: function () { openDemo('cvegrid'); } },
+      { label: 'Run packetveil CLI',       group: 'Project', run: function () { openDemo('packetveil'); } },
+      { label: 'Run ringlimit CLI',        group: 'Project', run: function () { openDemo('ringlimit'); } },
+      { label: 'Run walkv CLI',            group: 'Project', run: function () { openDemo('walkv'); } },
+      { label: 'Run tlsvault CLI',         group: 'Project', run: function () { openDemo('tlsvault'); } },
+      { label: 'Trigger WebGL Fluid Burst',group: 'Desktop', run: function () { triggerFluidBurst(); } },
+      { label: 'Reset Window Layout',      group: 'Desktop', run: function () { wm.resetLayout(); triggerFluidBurst(); } },
+      { label: 'Switch to Studio View',    group: 'View',    run: function () { applyView('studio', { userAction: true }); } },
+      { label: 'Theme: Titanium Platinum', group: 'Theme',   run: function () { clickTheme('titanium'); } },
+      { label: 'Theme: Royal Sapphire',    group: 'Theme',   run: function () { clickTheme('sapphire'); } },
+      { label: 'Theme: Crimson & Copper',  group: 'Theme',   run: function () { clickTheme('crimson'); } },
+      { label: 'Theme: Amethyst',          group: 'Theme',   run: function () { clickTheme('amethyst'); } }
+    ];
+
+    var filtered = ACTIONS.slice();
+    var selectedIdx = 0;
+
+    function render() {
+      list.innerHTML = '';
+      if (!filtered.length) {
+        var empty = document.createElement('li');
+        empty.className = 'os-palette__empty';
+        empty.textContent = 'No matching commands';
+        list.appendChild(empty);
+        return;
+      }
+      for (var i = 0; i < filtered.length; i++) {
+        (function (idx) {
+          var item = filtered[idx];
+          var li = document.createElement('li');
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'os-palette__item' + (idx === selectedIdx ? ' is-active' : '');
+          btn.innerHTML = '<span>' + item.label + '</span><span class="os-palette__grp">' + item.group + '</span>';
+          btn.addEventListener('click', function () {
+            close();
+            item.run();
+          });
+          btn.addEventListener('mouseenter', function () {
+            selectedIdx = idx;
+            updateHighlight();
+          });
+          li.appendChild(btn);
+          list.appendChild(li);
+        })(i);
+      }
+    }
+
+    function updateHighlight() {
+      var btns = list.querySelectorAll('.os-palette__item');
+      for (var i = 0; i < btns.length; i++) {
+        btns[i].classList.toggle('is-active', i === selectedIdx);
+      }
+    }
+
+    function open() {
+      if (root.getAttribute('data-view') !== 'os') {
+        applyView('os', { userAction: true });
+      }
+      modal.removeAttribute('hidden');
+      input.value = '';
+      filtered = ACTIONS.slice();
+      selectedIdx = 0;
+      render();
+      global.setTimeout(function () { input.focus(); }, 20);
+    }
+
+    function close() {
+      modal.setAttribute('hidden', '');
+    }
+
+    function isOpen() {
+      return !modal.hasAttribute('hidden');
+    }
+
+    input.addEventListener('input', function () {
+      var q = input.value.trim().toLowerCase();
+      filtered = ACTIONS.filter(function (a) {
+        return a.label.toLowerCase().indexOf(q) !== -1 || a.group.toLowerCase().indexOf(q) !== -1;
+      });
+      selectedIdx = 0;
+      render();
+    });
+
+    input.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (filtered.length) {
+          selectedIdx = (selectedIdx + 1) % filtered.length;
+          updateHighlight();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (filtered.length) {
+          selectedIdx = (selectedIdx - 1 + filtered.length) % filtered.length;
+          updateHighlight();
+        }
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (filtered[selectedIdx]) {
+          var fn = filtered[selectedIdx].run;
+          close();
+          fn();
+        }
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      }
+    });
+
+    modal.addEventListener('click', function (e) {
+      if (e.target === modal) close();
+    });
+
+    var paletteBtn = document.querySelector('[data-os-palette]');
+    if (paletteBtn) paletteBtn.addEventListener('click', open);
+
+    return { open: open, close: close, isOpen: isOpen };
+  }
+
+  /* --------------------------------------------------------------------------
+     Desktop Right-Click Context Menu
+     -------------------------------------------------------------------------- */
+  function initContextMenu(wm, palette) {
+    var menu = document.getElementById('os-ctx');
+    if (!menu || !wm) return null;
+
+    function hide() {
+      menu.setAttribute('hidden', '');
+    }
+
+    function show(x, y) {
+      menu.removeAttribute('hidden');
+      var rect = menu.getBoundingClientRect();
+      var left = Math.min(x, global.innerWidth - rect.width - 12);
+      var top = Math.min(y, global.innerHeight - rect.height - 12);
+      menu.style.left = Math.max(12, left) + 'px';
+      menu.style.top = Math.max(12, top) + 'px';
+    }
+
+    document.addEventListener('contextmenu', function (e) {
+      if (root.getAttribute('data-view') !== 'os') return;
+      if (e.target.closest('.os-win, .os-dock, .site-header, #sandbox-modal, #os-palette')) return;
+      e.preventDefault();
+      show(e.clientX, e.clientY);
+    });
+
+    document.addEventListener('pointerdown', function (e) {
+      if (!menu.hasAttribute('hidden') && !e.target.closest('#os-ctx')) hide();
+    });
+
+    menu.addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-ctx-action]');
+      if (!btn) return;
+      var act = btn.getAttribute('data-ctx-action');
+      hide();
+      if (act === 'terminal') wm.openWindow('terminal');
+      else if (act === 'projects') wm.openWindow('projects');
+      else if (act === 'palette' && palette) palette.open();
+      else if (act === 'fluid') triggerFluidBurst();
+      else if (act === 'reset') { wm.resetLayout(); triggerFluidBurst(); }
+      else if (act === 'studio') applyView('studio', { userAction: true });
+    });
+
+    return { hide: hide };
   }
 
   /* --------------------------------------------------------------------------
@@ -423,9 +783,45 @@
     try { savedView = localStorage.getItem(STORAGE_KEY); } catch (e) {}
 
     applyView(urlView || savedView || 'studio', { userAction: false });
-    initWindowManager();
+    syncThemePortrait();
+
+    if (global.MutationObserver) {
+      new MutationObserver(syncThemePortrait).observe(root, {
+        attributes: true,
+        attributeFilter: ['data-theme']
+      });
+    }
+
+    var wm = initWindowManager();
     initProjectsExplorer();
     initOsTerminal();
+    var palette = initCommandPalette(wm);
+    var ctxMenu = initContextMenu(wm, palette);
+
+    document.addEventListener('keydown', function (e) {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        if (root.getAttribute('data-view') === 'os' && palette) {
+          e.preventDefault();
+          if (palette.isOpen()) palette.close();
+          else palette.open();
+        }
+        return;
+      }
+
+      if (e.key === 'Escape' && root.getAttribute('data-view') === 'os') {
+        if (ctxMenu) ctxMenu.hide();
+        if (palette && palette.isOpen()) {
+          palette.close();
+          return;
+        }
+        var sandbox = document.getElementById('sandbox-modal');
+        if (sandbox && sandbox.classList.contains('is-open')) return;
+        if (wm) {
+          var focused = wm.getFocusedWindow();
+          if (focused) wm.closeWindow(focused);
+        }
+      }
+    });
   }
 
   global.ViewMode = {
