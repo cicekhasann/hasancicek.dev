@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1a1333">
+  <meta name="theme-color" content="#07080c">
   <meta name="color-scheme" content="dark">
 
   <title>Hasan Çiçek — Systems &amp; Backend Engineer</title>
@@ -40,9 +40,9 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
   <!-- Preload hero portrait -->
-  <link rel="preload" as="image" href="assets/portre-aurora.webp?v=20261111b" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/portre-titanium.webp?v=20261110b" type="image/webp" fetchpriority="high">
 
-  <link rel="stylesheet" href="styles.css?v=202611110047">
+  <link rel="stylesheet" href="styles.css?v=20261221b">
 
   <!-- Pre-paint JS & Theme flag -->
   <script>
@@ -50,8 +50,8 @@
       var d = document.documentElement;
       d.classList.replace('no-js', 'js');
       try {
-        var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('hc-theme');
-        if (t && t !== 'amethyst') d.setAttribute('data-theme', t);
+        var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('hc-theme') || 'titanium';
+        if (t !== 'amethyst') d.setAttribute('data-theme', t);
       } catch (e) {}
       if (location.search.indexOf('noloader') === -1 && location.search.indexOf('noswarm') === -1) {
         d.classList.add('is-loading');
@@ -126,8 +126,8 @@
   <!-- Scroll progress bar -->
   <div class="progress" aria-hidden="true"><span class="progress__bar" data-progress></span></div>
 
-  <!-- Living ASCII / Character Flow Field Canvas -->
-  <canvas class="ascii-field" aria-hidden="true"></canvas>
+  <!-- Interactive WebGL Fluid Background -->
+  <canvas class="fluid-bg" aria-hidden="true"></canvas>
 
   <!-- Fine grain overlay -->
   <div class="grain" aria-hidden="true"></div>
@@ -157,19 +157,19 @@
           </ul>
         </nav>
 
-        <!-- Integrated Header Palette Switcher (Default: Amethyst Purple) -->
+        <!-- Integrated Header Palette Switcher (Default: Titanium Platinum) -->
         <div class="theme-picker" data-theme-dock role="group" aria-label="Select color theme">
-          <button type="button" class="theme-picker__orb is-active" data-theme-btn="amethyst" aria-label="Amethyst theme (default)" title="Amethyst (Default)">
-            <span style="--orb:#c084fc"></span>
-          </button>
-          <button type="button" class="theme-picker__orb" data-theme-btn="crimson" aria-label="Crimson &amp; Copper theme" title="Crimson &amp; Copper">
-            <span style="--orb:#fb7185"></span>
+          <button type="button" class="theme-picker__orb is-active" data-theme-btn="titanium" aria-label="Titanium Platinum theme (default)" title="Titanium Platinum (Default)">
+            <span style="--orb:#e2e8f0"></span>
           </button>
           <button type="button" class="theme-picker__orb" data-theme-btn="sapphire" aria-label="Royal Sapphire theme" title="Royal Sapphire">
             <span style="--orb:#60a5fa"></span>
           </button>
-          <button type="button" class="theme-picker__orb" data-theme-btn="titanium" aria-label="Titanium Platinum theme" title="Titanium Platinum">
-            <span style="--orb:#e2e8f0"></span>
+          <button type="button" class="theme-picker__orb" data-theme-btn="crimson" aria-label="Crimson &amp; Copper theme" title="Crimson &amp; Copper">
+            <span style="--orb:#fb7185"></span>
+          </button>
+          <button type="button" class="theme-picker__orb" data-theme-btn="amethyst" aria-label="Amethyst theme" title="Amethyst">
+            <span style="--orb:#c084fc"></span>
           </button>
         </div>
 
@@ -907,8 +907,8 @@
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 
   <!-- Core Portfolio Scripts -->
-  <script defer src="ascii-field.js?v=202611110047"></script>
-  <script defer src="script.js?v=202611110047"></script>
+  <script defer src="fluid-background.js?v=20261221b"></script>
+  <script defer src="script.js?v=20261221b"></script>
   <script defer src="hasan-scene.js?v=20261111b"></script>
 </body>
 </html>

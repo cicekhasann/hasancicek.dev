@@ -538,7 +538,7 @@
     };
 
     const applyTheme = (t) => {
-      if (!PORTRAITS[t]) t = 'amethyst';
+      if (!PORTRAITS[t]) t = 'titanium';
       if (t === 'amethyst') {
         root.removeAttribute('data-theme');
       } else {
@@ -553,7 +553,7 @@
     const urlTheme = new URLSearchParams(window.location.search).get('theme');
     let saved = null;
     try { saved = localStorage.getItem('hc-theme'); } catch (e) {}
-    applyTheme(urlTheme || saved || 'amethyst');
+    applyTheme(urlTheme || saved || 'titanium');
 
     if (dock) {
       btns.forEach((btn) => {
