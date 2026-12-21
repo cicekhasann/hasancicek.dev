@@ -23,56 +23,46 @@
   };
 
   /* ------------------------------------------------------------------------
-     Architectural Opening Loader (#site-loader)
+     Minimal Fast Boot Splash (#site-loader)
+     Runs once per session (~360ms), zero blocking on subsequent reloads.
      ------------------------------------------------------------------------ */
   function initLoader() {
     const loader = $('[data-loader]');
-    if (!loader || !root.classList.contains('is-loading')) return;
-    if (reducedMotion) {
+    if (!loader) return;
+    if (!root.classList.contains('is-loading') || reducedMotion) {
       root.classList.remove('is-loading');
       root.classList.add('is-loaded');
+      loader.style.display = 'none';
       return;
     }
 
     const numEl = $('[data-loader-num]', loader);
     const fillEl = $('[data-loader-fill]', loader);
     const stepEl = $('[data-loader-step]', loader);
-    const stateEl = $('[data-loader-state]', loader);
+    const logEls = $$('[data-log-at]', loader);
 
-    const STEPS = [
-      [0,  'INITIALIZING KERNEL SURFACE & WEBGL PIPELINE', 'ALLOCATING FRAMEBUFFERS'],
-      [35, 'MOUNTING SHADER PROGRAMS & GEOMETRY MESHES',   'LOADING PORTRAIT & TEXTURES'],
-      [72, 'VERIFYING ZERO-TRUST TELEMETRY CHANNEL',       'SYNCING SMOOTH SCROLL'],
-      [96, 'SYSTEM READY · HANDING OFF TO VIEWPORT',       'STATUS: 200 OK']
-    ];
-
-    let ready = false;
+    let ready = document.readyState !== 'loading';
     const markReady = () => { ready = true; };
-    if (document.readyState === 'complete') {
-      ready = true;
-    } else {
-      window.addEventListener('load', markReady, { once: true });
-      setTimeout(markReady, 900);
+    if (!ready) {
+      window.addEventListener('DOMContentLoaded', markReady, { once: true });
+      setTimeout(markReady, 500);
     }
 
     const start = performance.now();
-    const minDur = 820;
+    const minDur = 780;
 
     const tick = (now) => {
-      const elapsed = now - start;
-      const baseP = Math.min(1, elapsed / minDur);
-      const eased = 1 - Math.pow(1 - baseP, 3);
+      const p = Math.min(1, (now - start) / minDur);
+      const eased = 1 - Math.pow(1 - p, 3);
       const pct = ready ? Math.round(eased * 100) : Math.min(92, Math.round(eased * 92));
 
       if (numEl) numEl.textContent = String(pct).padStart(3, '0');
       if (fillEl) fillEl.style.setProperty('--loader-p', (pct / 100).toFixed(3));
+      if (stepEl && pct >= 95) stepEl.textContent = 'SYSTEM READY · 200 OK';
 
-      for (let i = STEPS.length - 1; i >= 0; i--) {
-        if (pct >= STEPS[i][0]) {
-          if (stepEl) stepEl.textContent = STEPS[i][1];
-          if (stateEl) stateEl.textContent = STEPS[i][2];
-          break;
-        }
+      for (let i = 0; i < logEls.length; i++) {
+        const at = parseInt(logEls[i].getAttribute('data-log-at') || '0', 10);
+        if (pct >= at) logEls[i].classList.add('is-in');
       }
 
       if (pct < 100) {
@@ -81,8 +71,11 @@
         setTimeout(() => {
           root.classList.add('is-loaded');
           root.classList.remove('is-loading');
-          if (hasGsap()) window.ScrollTrigger.refresh();
-        }, 120);
+          setTimeout(() => {
+            loader.style.display = 'none';
+            if (hasGsap()) window.ScrollTrigger.refresh();
+          }, 540);
+        }, 90);
       }
     };
 

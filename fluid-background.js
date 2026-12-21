@@ -428,6 +428,9 @@
     if (mobile) {
       cfg.SIM_RESOLUTION = 128;
       cfg.DYE_RESOLUTION = 512;
+      cfg.PRESSURE_ITERATIONS = 10;
+    } else {
+      cfg.PRESSURE_ITERATIONS = 16;
     }
 
     var env = createFluidContext(canvas, cfg.TRANSPARENT);
@@ -440,10 +443,36 @@
     var destroyed = false;
     var rafId = 0;
     var lastTimestamp = performance.now();
+    var lastActivity = lastTimestamp;
+    var IDLE_TIMEOUT_MS = 4500;
     var colorPhase = 0;
     var activePointers = new Map();
     var pendingTimers = [];
     var loaderObserver = null;
+    var hasanEl = document.getElementById('hasan-showcase');
+    var hasanTop = 999999;
+    var hasanBottom = 999999;
+
+    function measureHasanSection() {
+      if (!hasanEl || global.innerWidth <= 768) {
+        hasanTop = 999999;
+        hasanBottom = 999999;
+        return;
+      }
+      var r = hasanEl.getBoundingClientRect();
+      var sy = global.scrollY || 0;
+      hasanTop = r.top + sy;
+      hasanBottom = r.bottom + sy;
+    }
+    measureHasanSection();
+
+    function wakeLoop() {
+      lastActivity = performance.now();
+      if (!destroyed && !rafId && !cfg.PAUSED && document.visibilityState !== 'hidden') {
+        lastTimestamp = lastActivity;
+        rafId = global.requestAnimationFrame(tick);
+      }
+    }
 
     // Track allocated GPU resources for thorough unmount cleanup
     var gpuResources = {
@@ -662,7 +691,7 @@
     }
 
     function syncCanvasSize() {
-      var dpr = Math.min(global.devicePixelRatio || 1, mobile ? 1.5 : 2);
+      var dpr = mobile ? 1 : Math.min(global.devicePixelRatio || 1, 1.25);
       var targetW = Math.max(1, Math.floor(global.innerWidth * dpr));
       var targetH = Math.max(1, Math.floor(global.innerHeight * dpr));
       if (canvas.width !== targetW || canvas.height !== targetH) {
@@ -687,6 +716,7 @@
 
     function injectSplat(x, y, dx, dy, color) {
       if (destroyed) return;
+      wakeLoop();
       gl.disable(gl.BLEND);
       gl.useProgram(progSplat.program);
       gl.uniform1i(progSplat.uniforms.uTarget, velocity.read.bindUnit(0));
@@ -914,6 +944,7 @@
     function onMouseMove(e) {
       var p = getOrCreatePointer('mouse');
       updatePointerPosition(p, e.clientX, e.clientY);
+      if (p.moved) wakeLoop();
     }
 
     function onMouseDown(e) {
@@ -938,6 +969,7 @@
         p.initialized = false;
         updatePointerPosition(p, t.clientX, t.clientY);
       }
+      wakeLoop();
     }
 
     function onTouchMove(e) {
@@ -947,6 +979,7 @@
         var p = getOrCreatePointer('touch-' + t.identifier);
         updatePointerPosition(p, t.clientX, t.clientY);
       }
+      wakeLoop();
     }
 
     function onTouchEnd(e) {
@@ -960,10 +993,12 @@
       if (destroyed) return;
       var nowMobile = isMobileDevice();
       var resized = syncCanvasSize();
+      measureHasanSection();
       if (nowMobile !== mobile) {
         mobile = nowMobile;
         cfg.SIM_RESOLUTION = mobile ? 128 : DESKTOP_CONFIG.SIM_RESOLUTION;
         cfg.DYE_RESOLUTION = mobile ? 512 : DESKTOP_CONFIG.DYE_RESOLUTION;
+        cfg.PRESSURE_ITERATIONS = mobile ? 10 : 16;
         allocateFramebuffers();
       } else if (resized) {
         allocateFramebuffers();
@@ -1003,6 +1038,28 @@
        ------------------------------------------------------------------------ */
     function tick(now) {
       if (destroyed || document.visibilityState === 'hidden') {
+        rafId = 0;
+        return;
+      }
+
+      // Skip fluid GPU work while full-screen 3D HASAN WebGL showcase covers viewport
+      var sy = global.scrollY || 0;
+      if (
+        document.documentElement.getAttribute('data-view') !== 'os' &&
+        sy > hasanTop + 80 &&
+        sy + global.innerHeight < hasanBottom - 80
+      ) {
+        lastTimestamp = now;
+        rafId = global.requestAnimationFrame(tick);
+        return;
+      }
+
+      // Auto-sleep when fluid has fully dissipated (0% GPU/CPU at rest)
+      if (now - lastActivity > IDLE_TIMEOUT_MS) {
+        gl.viewport(0, 0, gl.drawingBufferWidth, gl.drawingBufferHeight);
+        gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+        gl.clearColor(0.0, 0.0, 0.0, 0.0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
         rafId = 0;
         return;
       }

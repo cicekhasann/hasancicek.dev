@@ -1,18 +1,19 @@
 /* ============================================================================
-   hasancicek.dev — Nodeveil OS (Polished Floating Window Manager)
+   hasancicek.dev — Nodeveil OS (Full Interactive Unix Desktop Environment)
    ----------------------------------------------------------------------------
-   - Drag, resize (corner handle), double-click maximize/restore, minimize, close
-   - Keyboard: Ctrl/Cmd+K Command Palette, Esc to close palette / active window
-   - Right-click Unix desktop context menu
-   - Theme-synced portrait in ~/about.txt
-   - zsh shell with ArrowUp/Down history & Tab autocomplete
-   - Continuous WebGL fluid background as live desktop wallpaper
+   - Draggable, resizable, maximizable, edge-snappable (left/right half) windows
+   - Clickable project files -> live `nvim` code viewer window
+   - Live `htop` system monitor window (real FPS + CPU/MEM bars + process list)
+   - Ctrl/Cmd+K Command Palette, right-click context menu, Esc to close
+   - Header OS status readout (active window + live clock + optional Web Audio SFX)
+   - Theme-synced portrait & zsh shell with history + Tab autocomplete
    ========================================================================== */
 (function (global) {
   'use strict';
 
   var root = document.documentElement;
   var STORAGE_KEY = 'hc-view';
+  var SFX_KEY = 'hc-sfx';
 
   var PORTRAITS = {
     amethyst: 'assets/portre-aurora.webp?v=20261110b',
@@ -28,7 +29,60 @@
       lang: 'Go · Bubbletea · SQLite',
       summary: 'Terminal-native threat intelligence and vulnerability dossier explorer. Multi-worker CVE sync with 242k+ indexed records and zero-allocation search.',
       repo: 'https://github.com/cicekhasann/cvegrid',
-      files: ['main.go', 'internal/index/fts.go', 'internal/sync/nvd.go', 'ui/grid.go', 'README.md']
+      files: ['main.go', 'internal/index/fts.go', 'internal/sync/nvd.go', 'README.md'],
+      snippets: {
+        'main.go': [
+          'package main',
+          '',
+          '// cvegrid — zero-allocation terminal CVE dossier explorer',
+          'func main() {',
+          '    store, err := index.OpenWAL("~/.cvegrid/nvd.db")',
+          '    if err != nil { log.Fatal(err) }',
+          '    defer store.Close()',
+          '',
+          '    ctx, cancel := signal.NotifyContext(context.Background(), os.Interrupt)',
+          '    defer cancel()',
+          '    go sync.StartWorkers(ctx, store, 8)',
+          '',
+          '    p := tea.NewProgram(ui.NewGrid(store), tea.WithAltScreen())',
+          '    if _, err := p.Run(); err != nil { os.Exit(1) }',
+          '}'
+        ].join('\n'),
+        'internal/index/fts.go': [
+          'package index',
+          '',
+          '// QueryFTS executes a prefix-indexed SQLite FTS5 lookup (<2ms p99)',
+          'func (s *Store) QueryFTS(term string, limit int) ([]Record, error) {',
+          '    rows, err := s.db.Query(`',
+          '        SELECT id, cvss, vector, subsystem FROM cve_fts',
+          '        WHERE cve_fts MATCH ? ORDER BY cvss DESC LIMIT ?`, term+"*", limit)',
+          '    if err != nil { return nil, err }',
+          '    defer rows.Close()',
+          '    return scanRecords(rows)',
+          '}'
+        ].join('\n'),
+        'internal/sync/nvd.go': [
+          'package sync',
+          '',
+          '// StartWorkers pulls incremental NVD 2.0 feeds with bounded backoff',
+          'func StartWorkers(ctx context.Context, st *index.Store, n int) {',
+          '    jobs := make(chan FeedChunk, n*2)',
+          '    for i := 0; i < n; i++ {',
+          '        go worker(ctx, st, jobs)',
+          '    }',
+          '    streamIncremental(ctx, jobs)',
+          '}'
+        ].join('\n'),
+        'README.md': [
+          '# cvegrid',
+          '',
+          'High-density TUI for triaging 242,000+ NVD vulnerabilities offline.',
+          '',
+          '- Zero-alloc FTS5 search (<2ms p99)',
+          '- Multi-worker incremental sync with WAL journaling',
+          '- Vim-native navigation (j/k, /, Enter, Esc)'
+        ].join('\n')
+      }
     },
     packetveil: {
       name: 'packetveil',
@@ -36,7 +90,52 @@
       lang: 'C · eBPF · XDP',
       summary: 'Low-overhead L3/L4 packet inspection, passive flow fingerprinting, and real-time anomaly telemetry running directly at the kernel edge.',
       repo: 'https://github.com/cicekhasann/packetveil',
-      files: ['bpf/xdp_inspect.c', 'src/ringbuf.c', 'src/flow.h', 'Makefile', 'README.md']
+      files: ['bpf/xdp_inspect.c', 'src/ringbuf.c', 'Makefile', 'README.md'],
+      snippets: {
+        'bpf/xdp_inspect.c': [
+          '#include <linux/bpf.h>',
+          '#include <linux/if_ether.h>',
+          '#include <linux/ip.h>',
+          '#include <bpf/bpf_helpers.h>',
+          '',
+          '// XDP fast-path flow sampler — zero copy into ring buffer',
+          'SEC("xdp")',
+          'int packetveil_xdp(struct xdp_md *ctx) {',
+          '    void *data = (void *)(long)ctx->data;',
+          '    void *end  = (void *)(long)ctx->data_end;',
+          '    struct ethhdr *eth = data;',
+          '    if ((void *)(eth + 1) > end) return XDP_PASS;',
+          '    if (eth->h_proto != __constant_htons(ETH_P_IP)) return XDP_PASS;',
+          '    emit_flow_sample(data + sizeof(*eth), end);',
+          '    return XDP_PASS;',
+          '}'
+        ].join('\n'),
+        'src/ringbuf.c': [
+          '// Userspace epoll consumer for kernel eBPF ringbuf',
+          'int poll_telemetry(struct ring_buffer *rb, volatile sig_atomic_t *stop) {',
+          '    while (!*stop) {',
+          '        int n = ring_buffer__poll(rb, 100);',
+          '        if (n < 0 && errno != EINTR) return -1;',
+          '    }',
+          '    return 0;',
+          '}'
+        ].join('\n'),
+        'Makefile': [
+          'CLANG ?= clang',
+          'CFLAGS := -O2 -g -target bpf -D__TARGET_ARCH_x86',
+          '',
+          'all: build/xdp_inspect.o build/packetveil',
+          'build/xdp_inspect.o: bpf/xdp_inspect.c',
+          '\t$(CLANG) $(CFLAGS) -c $< -o $@'
+        ].join('\n'),
+        'README.md': [
+          '# packetveil',
+          '',
+          'Kernel-edge L3/L4 packet telemetry & passive flow fingerprinting via XDP/eBPF.',
+          '- Sub-1% CPU overhead at 10Gbps line rate',
+          '- Lockless BPF ring buffer export to userspace'
+        ].join('\n')
+      }
     },
     ringlimit: {
       name: 'ringlimit',
@@ -44,7 +143,46 @@
       lang: 'Go · Lock-Free Atomics',
       summary: 'Sub-microsecond ring-buffer rate limiter built for high-throughput edge gateways without mutex contention or heap churn.',
       repo: 'https://github.com/cicekhasann/ringlimit',
-      files: ['ring.go', 'limiter_test.go', 'bench_test.go', 'go.mod', 'README.md']
+      files: ['ring.go', 'bench_test.go', 'README.md'],
+      snippets: {
+        'ring.go': [
+          'package ringlimit',
+          '',
+          'import "sync/atomic"',
+          '',
+          '// Allow checks & advances a lock-free sliding window slot',
+          'func (r *Ring) Allow(now int64) bool {',
+          '    for {',
+          '        head := r.head.Load()',
+          '        slot := &r.slots[head&r.mask]',
+          '        prev := slot.Load()',
+          '        if now-prev < r.window { return false }',
+          '        if r.head.CompareAndSwap(head, head+1) {',
+          '            slot.Store(now)',
+          '            return true',
+          '        }',
+          '    }',
+          '}'
+        ].join('\n'),
+        'bench_test.go': [
+          'package ringlimit',
+          '',
+          '// BenchmarkAllowParallel: ~42 ns/op, 0 allocs/op on 16 cores',
+          'func BenchmarkAllowParallel(b *testing.B) {',
+          '    lim := New(1024, time.Second)',
+          '    b.RunParallel(func(pb *testing.PB) {',
+          '        for pb.Next() { lim.Allow(time.Now().UnixNano()) }',
+          '    })',
+          '}'
+        ].join('\n'),
+        'README.md': [
+          '# ringlimit',
+          '',
+          'Lock-free sliding-window ring-buffer rate limiter in pure Go.',
+          '- 0 B/op, 0 allocs/op under parallel contention',
+          '- Power-of-two bitmask indexing'
+        ].join('\n')
+      }
     },
     walkv: {
       name: 'walkv',
@@ -52,7 +190,40 @@
       lang: 'Rust · Storage Engine',
       summary: 'Crash-safe write-ahead log key-value engine featuring CRC32C frame verification, log compaction, and deterministic recovery.',
       repo: 'https://github.com/cicekhasann/walkv',
-      files: ['src/wal.rs', 'src/compaction.rs', 'src/crc.rs', 'Cargo.toml', 'README.md']
+      files: ['src/wal.rs', 'src/compaction.rs', 'README.md'],
+      snippets: {
+        'src/wal.rs': [
+          'use crc32c::crc32c;',
+          '',
+          '// Append a checksummed length-prefixed frame to the WAL segment',
+          'pub fn append_frame(&mut self, key: &[u8], val: &[u8]) -> io::Result<u64> {',
+          '    let offset = self.cursor;',
+          '    let checksum = crc32c(&[key, val].concat());',
+          '    self.writer.write_all(&checksum.to_le_bytes())?;',
+          '    self.writer.write_all(&(key.len() as u32).to_le_bytes())?;',
+          '    self.writer.write_all(&(val.len() as u32).to_le_bytes())?;',
+          '    self.writer.write_all(key)?;',
+          '    self.writer.write_all(val)?;',
+          '    self.writer.flush()?;',
+          '    Ok(offset)',
+          '}'
+        ].join('\n'),
+        'src/compaction.rs': [
+          '// Merge live index entries into a fresh compacted segment atomically',
+          'pub fn compact(index: &HashMap<Vec<u8>, Entry>, dst: &Path) -> io::Result<()> {',
+          '    let tmp = dst.with_extension("compact.tmp");',
+          '    write_live_entries(index, &tmp)?;',
+          '    fs::rename(tmp, dst)',
+          '}'
+        ].join('\n'),
+        'README.md': [
+          '# walkv',
+          '',
+          'Crash-safe append-only WAL key-value store written in Rust.',
+          '- Hardware-accelerated CRC32C frame integrity',
+          '- Deterministic replay & atomic segment compaction'
+        ].join('\n')
+      }
     },
     tlsvault: {
       name: 'tlsvault',
@@ -60,9 +231,85 @@
       lang: 'Go · mTLS · ACME',
       summary: 'Automated short-lived mTLS and ACME certificate rotation daemon designed for zero-trust self-hosted service fleets.',
       repo: 'https://github.com/cicekhasann/tlsvault',
-      files: ['cmd/tlsvault/main.go', 'pkg/acme/client.go', 'pkg/pki/issuer.go', 'README.md']
+      files: ['cmd/tlsvault/main.go', 'pkg/pki/issuer.go', 'README.md'],
+      snippets: {
+        'cmd/tlsvault/main.go': [
+          'package main',
+          '',
+          '// tlsvault — short-lived mTLS rotation daemon (24h leaf TTL)',
+          'func main() {',
+          '    cfg := config.MustLoad("/etc/tlsvault/fleet.toml")',
+          '    issuer := pki.NewEd25519Issuer(cfg.RootKeyPath)',
+          '    daemon := rotater.New(issuer, 24*time.Hour)',
+          '    log.Println("tlsvault: watching", len(cfg.Services), "fleet nodes")',
+          '    log.Fatal(daemon.Serve(cfg.ListenAddr))',
+          '}'
+        ].join('\n'),
+        'pkg/pki/issuer.go': [
+          'package pki',
+          '',
+          '// IssueLeaf mints a short-lived Ed25519 mTLS leaf certificate',
+          'func (i *Issuer) IssueLeaf(spiffeID string, ttl time.Duration) ([]byte, error) {',
+          '    tmpl := buildLeafTemplate(spiffeID, ttl)',
+          '    return x509.CreateCertificate(rand.Reader, tmpl, i.ca, pub, i.priv)',
+          '}'
+        ].join('\n'),
+        'README.md': [
+          '# tlsvault',
+          '',
+          'Zero-downtime mTLS & ACME certificate rotation daemon for self-hosted fleets.',
+          '- Ed25519 leaf certs with 24h TTL & atomic reload hooks'
+        ].join('\n')
+      }
     }
   };
+
+  /* --------------------------------------------------------------------------
+     Optional Subtle Mechanical SFX (Web Audio API, Zero Files, Default OFF)
+     -------------------------------------------------------------------------- */
+  var sfxEnabled = false;
+  var audioCtx = null;
+
+  try {
+    sfxEnabled = localStorage.getItem(SFX_KEY) === 'on';
+  } catch (e) {}
+
+  function playSfx(kind) {
+    if (!sfxEnabled) return;
+    try {
+      if (!audioCtx) {
+        var Ctx = global.AudioContext || global.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = new Ctx();
+      }
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+
+      var now = audioCtx.currentTime;
+      var osc = audioCtx.createOscillator();
+      var gain = audioCtx.createGain();
+
+      var freq = 520;
+      var dur = 0.024;
+      var vol = 0.032;
+
+      if (kind === 'open')       { freq = 660; dur = 0.034; vol = 0.035; }
+      else if (kind === 'close') { freq = 340; dur = 0.028; vol = 0.03; }
+      else if (kind === 'snap')  { freq = 780; dur = 0.022; vol = 0.036; }
+      else if (kind === 'key')   { freq = 440; dur = 0.015; vol = 0.02; }
+
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now);
+      osc.frequency.exponentialRampToValueAtTime(freq * 0.65, now + dur);
+
+      gain.gain.setValueAtTime(vol, now);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + dur + 0.005);
+    } catch (e) {}
+  }
 
   function triggerFluidBurst() {
     var api = global.FluidBackground;
@@ -88,6 +335,51 @@
     var nextSrc = PORTRAITS[theme] || PORTRAITS.titanium;
     if (img.getAttribute('src') !== nextSrc) {
       img.setAttribute('src', nextSrc);
+    }
+  }
+
+  /* --------------------------------------------------------------------------
+     Header OS Status Bar (Active Window + Live Clock + SFX Toggle)
+     -------------------------------------------------------------------------- */
+  function setActiveWindowLabel(label) {
+    var el = document.querySelector('[data-os-active-win]');
+    if (el) el.textContent = label || 'desktop';
+  }
+
+  function initHeaderStatus() {
+    var clockEl = document.querySelector('[data-os-clock]');
+    if (clockEl) {
+      var updateClock = function () {
+        try {
+          clockEl.textContent = new Intl.DateTimeFormat('en-GB', {
+            timeZone: 'Europe/Istanbul',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+          }).format(new Date());
+        } catch (e) {
+          clockEl.textContent = 'UTC+3';
+        }
+      };
+      updateClock();
+      global.setInterval(updateClock, 1000);
+    }
+
+    var sfxBtn = document.querySelector('[data-os-sfx]');
+    if (sfxBtn) {
+      var syncSfxLabel = function () {
+        sfxBtn.textContent = sfxEnabled ? 'SFX:ON' : 'SFX:OFF';
+        sfxBtn.classList.toggle('is-on', sfxEnabled);
+        sfxBtn.setAttribute('aria-pressed', sfxEnabled ? 'true' : 'false');
+      };
+      syncSfxLabel();
+      sfxBtn.addEventListener('click', function () {
+        sfxEnabled = !sfxEnabled;
+        try { localStorage.setItem(SFX_KEY, sfxEnabled ? 'on' : 'off'); } catch (e) {}
+        syncSfxLabel();
+        if (sfxEnabled) playSfx('open');
+      });
     }
   }
 
@@ -122,14 +414,16 @@
     if (opts && opts.userAction && prev !== mode) {
       window.scrollTo({ top: 0, behavior: 'auto' });
       triggerFluidBurst();
+      playSfx('open');
     }
   }
 
   /* --------------------------------------------------------------------------
-     Window Manager (Drag, Resize, Maximize, Minimize, Close, Focus, Reset)
+     Window Manager (Drag, Edge Snap, Resize, Maximize, Minimize, Close, Focus)
      -------------------------------------------------------------------------- */
   function initWindowManager() {
     var desktop = document.getElementById('os-desktop');
+    var snapPreview = document.getElementById('os-snap-preview');
     if (!desktop) return null;
 
     var windows = Array.prototype.slice.call(desktop.querySelectorAll('.os-win'));
@@ -146,12 +440,17 @@
     }
 
     function focusWindow(win) {
-      if (!win) return;
+      if (!win) {
+        setActiveWindowLabel('desktop');
+        return;
+      }
       zTop += 1;
       win.style.zIndex = String(zTop);
       for (var i = 0; i < windows.length; i++) {
         windows[i].classList.toggle('is-focused', windows[i] === win);
       }
+      var ttl = win.querySelector('.os-win__title');
+      setActiveWindowLabel(ttl ? ttl.textContent : win.getAttribute('data-win'));
     }
 
     function getFocusedWindow() {
@@ -172,6 +471,7 @@
         win.classList.remove('is-opening');
         void win.offsetWidth;
         win.classList.add('is-opening');
+        playSfx('open');
       }
       focusWindow(win);
       syncDockState();
@@ -183,17 +483,47 @@
 
     function closeWindow(win) {
       if (!win) return;
-      win.classList.remove('is-maximized', 'is-focused', 'is-opening');
+      win.classList.remove('is-maximized', 'is-focused', 'is-opening', 'is-snapped');
       win.setAttribute('hidden', '');
+      playSfx('close');
       syncDockState();
+      // Focus next highest visible window
+      var next = null;
+      var bestZ = -1;
+      for (var i = 0; i < windows.length; i++) {
+        if (!windows[i].hasAttribute('hidden')) {
+          var z = parseInt(windows[i].style.zIndex || '0', 10);
+          if (z >= bestZ) { bestZ = z; next = windows[i]; }
+        }
+      }
+      focusWindow(next);
     }
 
     function toggleMaximize(win) {
       if (!win || global.innerWidth <= 820) return;
       focusWindow(win);
+      win.classList.remove('is-snapped');
       var isMax = win.classList.toggle('is-maximized');
       var maxBtn = win.querySelector('[data-win-max]');
       if (maxBtn) maxBtn.setAttribute('aria-pressed', isMax ? 'true' : 'false');
+      playSfx('snap');
+    }
+
+    function applySnap(win, side) {
+      if (!win || !side) return;
+      var pr = desktop.getBoundingClientRect();
+      var halfW = Math.floor((pr.width - 36) / 2);
+      var fullH = Math.floor(pr.height - 24);
+      win.classList.remove('is-maximized');
+      win.classList.add('is-snapped');
+      win.style.right = 'auto';
+      win.style.bottom = 'auto';
+      win.style.transform = 'none';
+      win.style.top = '12px';
+      win.style.width = halfW + 'px';
+      win.style.height = fullH + 'px';
+      win.style.left = (side === 'left' ? 12 : halfW + 24) + 'px';
+      playSfx('snap');
     }
 
     function resetLayout() {
@@ -207,7 +537,7 @@
         w.style.width = '';
         w.style.height = '';
         w.style.transform = '';
-        w.classList.remove('is-maximized', 'is-opening');
+        w.classList.remove('is-maximized', 'is-opening', 'is-snapped');
         var id = w.getAttribute('data-win');
         if (isMobile) {
           if (id === 'about') w.removeAttribute('hidden');
@@ -250,7 +580,6 @@
         });
       }
 
-      // Title bar drag & double-click maximize
       var bar = win.querySelector('.os-win__bar');
       if (bar) {
         bar.addEventListener('dblclick', function (e) {
@@ -268,6 +597,12 @@
           var parentRect = desktop.getBoundingClientRect();
           var offsetX = e.clientX - rect.left;
           var offsetY = e.clientY - rect.top;
+          var pendingSnap = null;
+
+          if (win.classList.contains('is-snapped')) {
+            win.classList.remove('is-snapped');
+            win.style.height = '';
+          }
 
           win.style.right = 'auto';
           win.style.bottom = 'auto';
@@ -287,6 +622,21 @@
             nextTop = Math.max(0, Math.min(nextTop, maxTop));
             win.style.left = Math.round(nextLeft) + 'px';
             win.style.top = Math.round(nextTop) + 'px';
+
+            // Edge snap zone detection (28px from left or right edge)
+            var edge = 28;
+            if (ev.clientX <= parentRect.left + edge) pendingSnap = 'left';
+            else if (ev.clientX >= parentRect.right - edge) pendingSnap = 'right';
+            else pendingSnap = null;
+
+            if (snapPreview) {
+              if (pendingSnap) {
+                snapPreview.setAttribute('data-side', pendingSnap);
+                snapPreview.removeAttribute('hidden');
+              } else {
+                snapPreview.setAttribute('hidden', '');
+              }
+            }
           }
 
           function onUp(ev) {
@@ -295,6 +645,8 @@
             bar.removeEventListener('pointermove', onMove);
             bar.removeEventListener('pointerup', onUp);
             bar.removeEventListener('pointercancel', onUp);
+            if (snapPreview) snapPreview.setAttribute('hidden', '');
+            if (pendingSnap) applySnap(win, pendingSnap);
           }
 
           bar.addEventListener('pointermove', onMove);
@@ -303,7 +655,6 @@
         });
       }
 
-      // Corner resize handle
       var grip = win.querySelector('.os-win__resize');
       if (grip) {
         grip.addEventListener('pointerdown', function (e) {
@@ -311,6 +662,7 @@
           e.preventDefault();
           e.stopPropagation();
           focusWindow(win);
+          win.classList.remove('is-snapped');
 
           var rect = win.getBoundingClientRect();
           var parentRect = desktop.getBoundingClientRect();
@@ -363,6 +715,7 @@
       resetBtn.addEventListener('click', function () {
         resetLayout();
         triggerFluidBurst();
+        playSfx('snap');
       });
     }
 
@@ -372,14 +725,60 @@
       openWindow: openWindow,
       closeWindow: closeWindow,
       getFocusedWindow: getFocusedWindow,
-      resetLayout: resetLayout
+      resetLayout: resetLayout,
+      applySnap: applySnap
     };
   }
 
   /* --------------------------------------------------------------------------
-     Projects File Explorer
+     nvim Code Viewer Window
      -------------------------------------------------------------------------- */
-  function initProjectsExplorer() {
+  function escapeHtml(s) {
+    return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function highlightLine(raw) {
+    var escaped = escapeHtml(raw);
+    if (/^\s*(\/\/|#\s)/.test(raw)) {
+      return '<span class="tok-cmt">' + escaped + '</span>';
+    }
+    return escaped
+      .replace(/(".*?"|`.*?`)/g, '<span class="tok-str">$1</span>')
+      .replace(/\b(package|func|return|defer|go|if|else|for|struct|import|pub|fn|let|mut|use|int|void|while|include|SELECT|FROM|WHERE|ORDER|BY|DESC|LIMIT)\b/g, '<span class="tok-kw">$1</span>');
+  }
+
+  function initCodeViewer(wm) {
+    var titleEl = document.querySelector('[data-viewer-title]');
+    var langEl = document.querySelector('[data-viewer-meta]');
+    var codeEl = document.getElementById('os-viewer-code');
+    var ghBtn = document.querySelector('[data-viewer-gh]');
+    if (!titleEl || !codeEl || !wm) return null;
+
+    function openFile(projKey, fileName) {
+      var proj = PROJECTS[projKey] || PROJECTS.cvegrid;
+      var fname = fileName || proj.files[0];
+      var source = (proj.snippets && proj.snippets[fname]) || '// Source preview unavailable';
+
+      titleEl.textContent = 'nvim — ' + proj.name + '/' + fname;
+      if (langEl) langEl.textContent = 'RO · ' + source.split('\n').length + 'L';
+      if (ghBtn) ghBtn.setAttribute('href', proj.repo);
+
+      var lines = source.split('\n');
+      var html = '';
+      for (var i = 0; i < lines.length; i++) {
+        html += '<div class="os-code__row"><span class="os-code__ln">' + (i + 1) + '</span><span class="os-code__txt">' + highlightLine(lines[i]) + '</span></div>';
+      }
+      codeEl.innerHTML = html;
+      wm.openWindow('viewer');
+    }
+
+    return { openFile: openFile };
+  }
+
+  /* --------------------------------------------------------------------------
+     Projects File Explorer (with Clickable Files -> nvim Code Viewer)
+     -------------------------------------------------------------------------- */
+  function initProjectsExplorer(viewer) {
     var items = document.querySelectorAll('[data-os-proj]');
     var titleEl = document.querySelector('[data-os-proj-title]');
     var langEl = document.querySelector('[data-os-proj-lang]');
@@ -402,15 +801,26 @@
       if (filesEl) {
         filesEl.innerHTML = '';
         for (var j = 0; j < p.files.length; j++) {
-          var li = document.createElement('li');
-          li.textContent = p.files[j];
-          filesEl.appendChild(li);
+          (function (fname) {
+            var li = document.createElement('li');
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'os-proj__file-btn mono';
+            btn.textContent = fname;
+            btn.title = 'Open ' + fname + ' in nvim viewer';
+            btn.addEventListener('click', function () {
+              if (viewer) viewer.openFile(p.name, fname);
+            });
+            li.appendChild(btn);
+            filesEl.appendChild(li);
+          })(p.files[j]);
         }
       }
     }
 
     for (var i = 0; i < items.length; i++) {
       items[i].addEventListener('click', function () {
+        playSfx('key');
         selectProject(this.getAttribute('data-os-proj'));
       });
     }
@@ -419,9 +829,100 @@
   }
 
   /* --------------------------------------------------------------------------
+     Live htop System Monitor Window
+     -------------------------------------------------------------------------- */
+  function initHtop(wm, viewer) {
+    var win = document.querySelector('.os-win[data-win="htop"]');
+    var barsEl = document.getElementById('os-htop-bars');
+    var procsEl = document.getElementById('os-htop-procs');
+    var fpsEl = document.querySelector('[data-htop-fps]');
+    if (!win || !barsEl || !procsEl) return;
+
+    var PROCS = [
+      { pid: 102, user: 'hasan', baseCpu: 14.2, mem: 3.8, cmd: 'webgl-fluid --sim 256 --dye 1024', proj: null },
+      { pid: 214, user: 'hasan', baseCpu: 4.6,  mem: 2.1, cmd: 'cvegrid --wal-sync --workers 8',  proj: 'cvegrid' },
+      { pid: 309, user: 'root',  baseCpu: 2.9,  mem: 1.4, cmd: 'packetveil --xdp eth0',           proj: 'packetveil' },
+      { pid: 418, user: 'hasan', baseCpu: 1.8,  mem: 0.6, cmd: 'ringlimitd --lockfree',           proj: 'ringlimit' },
+      { pid: 527, user: 'hasan', baseCpu: 2.1,  mem: 1.9, cmd: 'walkv --crc32c --compact',        proj: 'walkv' },
+      { pid: 640, user: 'root',  baseCpu: 0.7,  mem: 0.9, cmd: 'tlsvault --mtls --ttl 24h',       proj: 'tlsvault' },
+      { pid: 701, user: 'edge',  baseCpu: 1.1,  mem: 1.2, cmd: 'nodeveil-edge --tls1.3',          proj: null }
+    ];
+
+    var fpsFrames = 0;
+    var fpsStart = performance.now();
+    var currentFps = 60;
+
+    function measureFps(now) {
+      if (root.getAttribute('data-view') === 'os' && !win.hasAttribute('hidden') && document.visibilityState === 'visible') {
+        fpsFrames++;
+        if (now - fpsStart >= 1000) {
+          currentFps = Math.round((fpsFrames * 1000) / (now - fpsStart));
+          if (fpsEl) fpsEl.textContent = currentFps + ' FPS';
+          fpsFrames = 0;
+          fpsStart = now;
+        }
+        global.requestAnimationFrame(measureFps);
+      } else {
+        fpsFrames = 0;
+        fpsStart = now;
+      }
+    }
+
+    function renderStats() {
+      if (root.getAttribute('data-view') !== 'os' || win.hasAttribute('hidden')) return;
+
+      var cores = [0, 1, 2, 3].map(function (i) {
+        return Math.round(14 + Math.random() * 28 + (i === 0 ? 12 : 0));
+      });
+      var memPct = 36 + Math.round(Math.random() * 5);
+
+      var barHtml = '';
+      for (var i = 0; i < cores.length; i++) {
+        barHtml += '<div class="os-htop__meter"><span>CPU' + i + '</span><div class="os-htop__track"><i style="width:' + cores[i] + '%"></i></div><em>' + cores[i] + '%</em></div>';
+      }
+      barHtml += '<div class="os-htop__meter"><span>MEM</span><div class="os-htop__track os-htop__track--mem"><i style="width:' + memPct + '%"></i></div><em>' + memPct + '%</em></div>';
+      barsEl.innerHTML = barHtml;
+
+      var rows = '';
+      for (var p = 0; p < PROCS.length; p++) {
+        var pr = PROCS[p];
+        var cpu = Math.max(0.2, pr.baseCpu + (Math.random() - 0.5) * 2.2).toFixed(1);
+        rows += '<button type="button" class="os-htop__row" data-htop-proj="' + (pr.proj || '') + '">' +
+          '<span>' + pr.pid + '</span><span>' + pr.user + '</span><span>' + cpu + '%</span><span>' + pr.mem.toFixed(1) + '%</span><span class="os-htop__cmd">' + pr.cmd + '</span></button>';
+      }
+      procsEl.innerHTML = rows;
+    }
+
+    procsEl.addEventListener('click', function (e) {
+      var row = e.target.closest('[data-htop-proj]');
+      if (!row) return;
+      var proj = row.getAttribute('data-htop-proj');
+      if (proj && viewer) {
+        viewer.openFile(proj);
+      } else if (!proj) {
+        triggerFluidBurst();
+      }
+    });
+
+    // Observe htop visibility so FPS loop runs only when visible
+    if (global.MutationObserver) {
+      new MutationObserver(function () {
+        if (!win.hasAttribute('hidden')) {
+          renderStats();
+          fpsStart = performance.now();
+          fpsFrames = 0;
+          global.requestAnimationFrame(measureFps);
+        }
+      }).observe(win, { attributes: true, attributeFilter: ['hidden'] });
+    }
+
+    global.setInterval(renderStats, 1400);
+  }
+
+  /* --------------------------------------------------------------------------
      Embedded zsh Terminal Window (History + Tab Autocomplete)
      -------------------------------------------------------------------------- */
-  function initOsTerminal() {
+  function initOsTerminal(wm, viewer) {
     var body = document.querySelector('.os-term');
     var out = document.getElementById('os-term-out');
     var form = document.getElementById('os-term-form');
@@ -430,7 +931,7 @@
 
     var history = [];
     var histIdx = -1;
-    var BASE_CMDS = ['help', 'neofetch', 'ls', 'ls projects', 'cat about.txt', 'open ', 'fluid', 'studio', 'clear'];
+    var BASE_CMDS = ['help', 'neofetch', 'htop', 'nvim ', 'ls', 'ls projects', 'cat about.txt', 'open ', 'fluid', 'studio', 'clear'];
     var PROJ_NAMES = Object.keys(PROJECTS);
 
     if (body) {
@@ -450,8 +951,8 @@
     var CMDS = {
       help: function () {
         return [
-          'commands: neofetch, ls, cat about.txt, open <proj>, fluid, studio, clear',
-          'tips: Tab autocompletes commands & projects · ↑/↓ cycles history · Ctrl+K opens launcher'
+          'commands: neofetch, htop, nvim <proj>, ls, cat about.txt, open <proj>, fluid, studio, clear',
+          'tips: Tab autocompletes · ↑/↓ history · Ctrl+K launcher · drag window to edge to snap'
         ];
       },
       neofetch: function () {
@@ -464,6 +965,10 @@
           'Focus  : Distributed backends, eBPF, TLSv1.3, WAL',
           'Contact: hello@hasancicek.dev'
         ];
+      },
+      htop: function () {
+        if (wm) wm.openWindow('htop');
+        return ['launched htop process monitor.'];
       },
       ls: function () {
         return ['about.txt   contact.vcf   projects/'];
@@ -506,12 +1011,12 @@
         }
       } else if (e.key === 'Tab') {
         e.preventDefault();
-        var val = input.value;
-        var lower = val.toLowerCase();
-        if (lower.indexOf('open ') === 0) {
+        var lower = input.value.toLowerCase();
+        if (lower.indexOf('open ') === 0 || lower.indexOf('nvim ') === 0) {
+          var verb = lower.slice(0, 5);
           var prefix = lower.slice(5);
           var matchProj = PROJ_NAMES.find(function (p) { return p.indexOf(prefix) === 0; });
-          if (matchProj) input.value = 'open ' + matchProj;
+          if (matchProj) input.value = verb + matchProj;
         } else if (lower.length > 0) {
           var matchCmd = BASE_CMDS.find(function (c) { return c.indexOf(lower) === 0; });
           if (matchCmd) input.value = matchCmd;
@@ -525,6 +1030,7 @@
       input.value = '';
       if (!raw) return;
 
+      playSfx('key');
       history.push(raw);
       histIdx = history.length;
       writeLine('hasan@nodeveil ~ % ' + raw, 'is-cmd');
@@ -532,6 +1038,17 @@
 
       if (lower === 'clear') {
         out.innerHTML = '';
+        return;
+      }
+
+      if (lower.indexOf('nvim ') === 0) {
+        var projKey = lower.slice(5).trim();
+        if (PROJECTS[projKey] && viewer) {
+          viewer.openFile(projKey);
+          writeLine('opened ' + projKey + ' in nvim viewer.');
+          return;
+        }
+        writeLine('nvim: unknown project "' + projKey + '"', 'is-err');
         return;
       }
 
@@ -555,14 +1072,14 @@
         return;
       }
 
-      writeLine('zsh: command not found: ' + raw + ' (try "help" or "neofetch")', 'is-err');
+      writeLine('zsh: command not found: ' + raw + ' (try "help", "neofetch", or "htop")', 'is-err');
     });
   }
 
   /* --------------------------------------------------------------------------
      Command Palette (Ctrl+K / Cmd+K)
      -------------------------------------------------------------------------- */
-  function initCommandPalette(wm) {
+  function initCommandPalette(wm, viewer) {
     var modal = document.getElementById('os-palette');
     var input = document.getElementById('os-palette-input');
     var list = document.getElementById('os-palette-list');
@@ -582,7 +1099,11 @@
       { label: 'Open ~/about.txt',         group: 'Window',  run: function () { wm.openWindow('about'); } },
       { label: 'Open ~/projects',          group: 'Window',  run: function () { wm.openWindow('projects'); } },
       { label: 'Open zsh terminal',        group: 'Window',  run: function () { wm.openWindow('terminal'); } },
+      { label: 'Open htop monitor',        group: 'Window',  run: function () { wm.openWindow('htop'); } },
       { label: 'Open ~/contact.vcf',       group: 'Window',  run: function () { wm.openWindow('contact'); } },
+      { label: 'View cvegrid/main.go',     group: 'Code',    run: function () { if (viewer) viewer.openFile('cvegrid', 'main.go'); } },
+      { label: 'View packetveil/xdp.c',    group: 'Code',    run: function () { if (viewer) viewer.openFile('packetveil', 'bpf/xdp_inspect.c'); } },
+      { label: 'View walkv/wal.rs',        group: 'Code',    run: function () { if (viewer) viewer.openFile('walkv', 'src/wal.rs'); } },
       { label: 'Run cvegrid CLI',          group: 'Project', run: function () { openDemo('cvegrid'); } },
       { label: 'Run packetveil CLI',       group: 'Project', run: function () { openDemo('packetveil'); } },
       { label: 'Run ringlimit CLI',        group: 'Project', run: function () { openDemo('ringlimit'); } },
@@ -647,6 +1168,7 @@
       filtered = ACTIONS.slice();
       selectedIdx = 0;
       render();
+      playSfx('open');
       global.setTimeout(function () { input.focus(); }, 20);
     }
 
@@ -721,6 +1243,7 @@
       var top = Math.min(y, global.innerHeight - rect.height - 12);
       menu.style.left = Math.max(12, left) + 'px';
       menu.style.top = Math.max(12, top) + 'px';
+      playSfx('key');
     }
 
     document.addEventListener('contextmenu', function (e) {
@@ -741,6 +1264,7 @@
       hide();
       if (act === 'terminal') wm.openWindow('terminal');
       else if (act === 'projects') wm.openWindow('projects');
+      else if (act === 'htop') wm.openWindow('htop');
       else if (act === 'palette' && palette) palette.open();
       else if (act === 'fluid') triggerFluidBurst();
       else if (act === 'reset') { wm.resetLayout(); triggerFluidBurst(); }
@@ -765,6 +1289,7 @@
     if (copyBtn) {
       copyBtn.addEventListener('click', function () {
         var orig = copyBtn.textContent;
+        playSfx('key');
         var done = function () {
           copyBtn.textContent = 'Copied';
           global.setTimeout(function () { copyBtn.textContent = orig; }, 1400);
@@ -784,6 +1309,7 @@
 
     applyView(urlView || savedView || 'studio', { userAction: false });
     syncThemePortrait();
+    initHeaderStatus();
 
     if (global.MutationObserver) {
       new MutationObserver(syncThemePortrait).observe(root, {
@@ -793,9 +1319,11 @@
     }
 
     var wm = initWindowManager();
-    initProjectsExplorer();
-    initOsTerminal();
-    var palette = initCommandPalette(wm);
+    var viewer = initCodeViewer(wm);
+    initProjectsExplorer(viewer);
+    initHtop(wm, viewer);
+    initOsTerminal(wm, viewer);
+    var palette = initCommandPalette(wm, viewer);
     var ctxMenu = initContextMenu(wm, palette);
 
     document.addEventListener('keydown', function (e) {

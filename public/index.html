@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#1a1333">
+  <meta name="theme-color" content="#07080c">
   <meta name="color-scheme" content="dark">
 
   <title>Hasan Çiçek — Systems &amp; Backend Engineer</title>
@@ -40,18 +40,21 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
 
   <!-- Preload hero portrait -->
-  <link rel="preload" as="image" href="assets/portre-aurora.webp?v=20261111b" type="image/webp" fetchpriority="high">
+  <link rel="preload" as="image" href="assets/portre-titanium.webp?v=20261110b" type="image/webp" fetchpriority="high">
 
-  <link rel="stylesheet" href="styles.css?v=202611110047">
+  <link rel="stylesheet" href="styles.css?v=20261221k">
 
-  <!-- Pre-paint JS & Theme flag -->
+  <!-- Pre-paint JS & Theme/View flags -->
   <script>
     (function () {
       var d = document.documentElement;
       d.classList.replace('no-js', 'js');
       try {
-        var t = new URLSearchParams(location.search).get('theme') || localStorage.getItem('hc-theme');
-        if (t && t !== 'amethyst') d.setAttribute('data-theme', t);
+        var qs = new URLSearchParams(location.search);
+        var t = qs.get('theme') || localStorage.getItem('hc-theme') || 'titanium';
+        if (t !== 'amethyst') d.setAttribute('data-theme', t);
+        var v = qs.get('view') || localStorage.getItem('hc-view') || 'studio';
+        if (v === 'os') d.setAttribute('data-view', 'os');
       } catch (e) {}
       if (location.search.indexOf('noloader') === -1 && location.search.indexOf('noswarm') === -1) {
         d.classList.add('is-loading');
@@ -88,34 +91,31 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
 
-  <!-- Architectural Systems Preloader -->
+  <!-- Obsidian Kernel Boot Splash -->
   <div class="site-loader" id="site-loader" data-loader aria-hidden="true">
-    <div class="site-loader__grid"></div>
     <div class="site-loader__inner container">
-      <div class="site-loader__top">
+      <div class="site-loader__top mono">
         <span class="site-loader__brand">
-          <img src="assets/logo-white.png?v=20261111b" alt="" width="30" height="30">
-          <span class="mono">hasancicek<span class="brand__tld">.dev</span></span>
+          <img src="assets/logo-white.png?v=20261111b" alt="" width="26" height="26">
+          <span>hasancicek<span class="brand__tld">.dev</span></span>
         </span>
-        <span class="site-loader__tag mono">KOVAN.NODE // BOOT</span>
+        <span class="site-loader__tag">NODEVEIL // KOVAN.01</span>
       </div>
 
-      <div class="site-loader__center">
-        <div class="site-loader__status mono">
-          <span class="dot"></span>
-          <span data-loader-step>INITIALIZING KERNEL SURFACE &amp; WEBGL PIPELINE</span>
-        </div>
-        <div class="site-loader__bar">
-          <span class="site-loader__fill" data-loader-fill></span>
-        </div>
-        <div class="site-loader__meta mono">
-          <span>TLSv1.3 · AEAD-CHACHA20</span>
-          <span data-loader-state>ALLOCATING FRAMEBUFFERS</span>
-        </div>
+      <div class="site-loader__logs mono" data-loader-logs>
+        <div class="site-loader__log" data-log-at="0"><span class="ok">[ OK ]</span> Mounted /dev/webgl2 — fluid surface</div>
+        <div class="site-loader__log" data-log-at="28"><span class="ok">[ OK ]</span> Started nodeveil-edge.service (TLSv1.3)</div>
+        <div class="site-loader__log" data-log-at="58"><span class="ok">[ OK ]</span> Loaded workspace — Studio &amp; OS views</div>
+        <div class="site-loader__log" data-log-at="85"><span class="ok">[ OK ]</span> Reached target Graphical Viewport</div>
       </div>
 
       <div class="site-loader__bottom">
-        <span class="site-loader__label mono">SYSTEM READINESS</span>
+        <div class="site-loader__foot mono">
+          <span data-loader-step>BOOTING KERNEL SURFACE</span>
+          <div class="site-loader__bar">
+            <span class="site-loader__fill" data-loader-fill></span>
+          </div>
+        </div>
         <div class="site-loader__counter" aria-live="off">
           <span data-loader-num>000</span><span class="site-loader__pct">%</span>
         </div>
@@ -126,8 +126,8 @@
   <!-- Scroll progress bar -->
   <div class="progress" aria-hidden="true"><span class="progress__bar" data-progress></span></div>
 
-  <!-- Living ASCII / Character Flow Field Canvas -->
-  <canvas class="ascii-field" aria-hidden="true"></canvas>
+  <!-- Interactive WebGL Fluid Background -->
+  <canvas class="fluid-bg" aria-hidden="true"></canvas>
 
   <!-- Fine grain overlay -->
   <div class="grain" aria-hidden="true"></div>
@@ -157,19 +157,35 @@
           </ul>
         </nav>
 
-        <!-- Integrated Header Palette Switcher (Default: Amethyst Purple) -->
+        <!-- OS Mode Status Strip (visible only in OS view) -->
+        <div class="os-status mono" aria-label="Desktop status">
+          <span class="os-status__win" data-os-active-win>~/projects</span>
+          <span class="os-status__sep" aria-hidden="true">·</span>
+          <span class="os-status__clock" data-os-clock>00:00:00</span>
+          <span class="os-status__sep" aria-hidden="true">·</span>
+          <button type="button" class="os-status__sfx" data-os-sfx aria-pressed="false" title="Toggle subtle UI sound effects">SFX:OFF</button>
+        </div>
+
+        <!-- Dual-View Mode Switcher (Studio / OS) -->
+        <div class="view-switch mono" role="group" aria-label="Switch portfolio layout">
+          <button type="button" class="view-switch__btn is-active" data-view-btn="studio" aria-pressed="true">Studio</button>
+          <span class="view-switch__sep" aria-hidden="true">/</span>
+          <button type="button" class="view-switch__btn" data-view-btn="os" aria-pressed="false">OS</button>
+        </div>
+
+        <!-- Integrated Header Palette Switcher (Default: Titanium Platinum) -->
         <div class="theme-picker" data-theme-dock role="group" aria-label="Select color theme">
-          <button type="button" class="theme-picker__orb is-active" data-theme-btn="amethyst" aria-label="Amethyst theme (default)" title="Amethyst (Default)">
-            <span style="--orb:#c084fc"></span>
-          </button>
-          <button type="button" class="theme-picker__orb" data-theme-btn="crimson" aria-label="Crimson &amp; Copper theme" title="Crimson &amp; Copper">
-            <span style="--orb:#fb7185"></span>
+          <button type="button" class="theme-picker__orb is-active" data-theme-btn="titanium" aria-label="Titanium Platinum theme (default)" title="Titanium Platinum (Default)">
+            <span style="--orb:#e2e8f0"></span>
           </button>
           <button type="button" class="theme-picker__orb" data-theme-btn="sapphire" aria-label="Royal Sapphire theme" title="Royal Sapphire">
             <span style="--orb:#60a5fa"></span>
           </button>
-          <button type="button" class="theme-picker__orb" data-theme-btn="titanium" aria-label="Titanium Platinum theme" title="Titanium Platinum">
-            <span style="--orb:#e2e8f0"></span>
+          <button type="button" class="theme-picker__orb" data-theme-btn="crimson" aria-label="Crimson &amp; Copper theme" title="Crimson &amp; Copper">
+            <span style="--orb:#fb7185"></span>
+          </button>
+          <button type="button" class="theme-picker__orb" data-theme-btn="amethyst" aria-label="Amethyst theme" title="Amethyst">
+            <span style="--orb:#c084fc"></span>
           </button>
         </div>
 
@@ -235,10 +251,10 @@
               <div class="portrait__orbit" aria-hidden="true"></div>
               <div class="portrait__media">
                 <picture>
-                  <source data-portrait-webp srcset="assets/portre-aurora.webp?v=20261111b" type="image/webp">
+                  <source data-portrait-webp srcset="assets/portre-titanium.webp?v=20261110b" type="image/webp">
                   <img
                     data-portrait-img
-                    src="assets/portre-aurora.webp?v=20261111b"
+                    src="assets/portre-titanium.webp?v=20261110b"
                     alt="Portrait of Hasan Çiçek"
                     width="1122"
                     height="1402"
@@ -875,6 +891,240 @@
   </footer>
 
   <!-- ====================================================================
+       ALTERNATE VIEW: NODEVEIL OS (Interactive Floating Window Manager)
+       ==================================================================== -->
+  <section id="os-view" class="osview" aria-label="Nodeveil OS — Interactive Desktop View" hidden>
+    <div id="os-desktop" class="os-desktop">
+      <!-- Edge Snap Preview -->
+      <div id="os-snap-preview" class="os-snap-preview" aria-hidden="true" hidden></div>
+
+      <!-- Window 1: ~/about.txt -->
+      <article class="os-win os-win--about" data-win="about" aria-label="about.txt">
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close about.txt">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize about.txt">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize about.txt" aria-pressed="false">□</button>
+          </div>
+          <span class="os-win__title">~/about.txt</span>
+          <span class="os-win__meta">UTF-8</span>
+        </header>
+        <div class="os-win__body os-about">
+          <div class="os-about__top">
+            <img src="assets/portre-titanium.webp?v=20261110b" alt="Hasan Çiçek" width="68" height="68" class="os-about__avatar">
+            <div>
+              <h1>Hasan Çiçek</h1>
+              <p class="mono os-about__role">Systems &amp; Backend Engineer</p>
+            </div>
+          </div>
+          <p class="os-about__text">
+            I build the quiet parts of software — resilient infrastructure, high-throughput Go/Rust/C services, and security-first architectures that hold when traffic isn't polite.
+          </p>
+          <dl class="os-about__kv mono">
+            <div><dt>BASE</dt><dd>Linux · FreeBSD · Bare-Metal</dd></div>
+            <div><dt>STACK</dt><dd>Go · Rust · C · SQL · eBPF</dd></div>
+            <div><dt>MODE</dt><dd>Remote · Async-First · Worldwide</dd></div>
+          </dl>
+        </div>
+        <span class="os-win__resize" aria-hidden="true"></span>
+      </article>
+
+      <!-- Window 2: ~/projects (File Explorer) -->
+      <article class="os-win os-win--projects is-focused" data-win="projects" aria-label="projects explorer">
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close projects">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize projects">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize projects" aria-pressed="false">□</button>
+          </div>
+          <span class="os-win__title">~/projects — file browser</span>
+          <span class="os-win__meta">5 items</span>
+        </header>
+        <div class="os-win__body os-proj">
+          <aside class="os-proj__sidebar mono" aria-label="Project folders">
+            <button type="button" class="os-proj__item is-selected" data-os-proj="cvegrid">cvegrid/</button>
+            <button type="button" class="os-proj__item" data-os-proj="packetveil">packetveil/</button>
+            <button type="button" class="os-proj__item" data-os-proj="ringlimit">ringlimit/</button>
+            <button type="button" class="os-proj__item" data-os-proj="walkv">walkv/</button>
+            <button type="button" class="os-proj__item" data-os-proj="tlsvault">tlsvault/</button>
+          </aside>
+          <div class="os-proj__detail">
+            <div class="os-proj__path mono" data-os-proj-title>~/projects/cvegrid</div>
+            <div class="os-proj__lang mono" data-os-proj-lang>Go · Bubbletea · SQLite</div>
+            <p class="os-proj__desc" data-os-proj-desc></p>
+            <div class="os-proj__tree">
+              <div class="os-proj__tree-lbl mono">FILES</div>
+              <ul class="os-proj__files mono" data-os-proj-files></ul>
+            </div>
+            <div class="os-proj__actions mono">
+              <button type="button" class="os-btn os-btn--primary" data-os-proj-run data-demo-open="cvegrid">Run Terminal ↗</button>
+              <a class="os-btn" data-os-proj-gh href="https://github.com/cicekhasann/cvegrid" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+            </div>
+          </div>
+        </div>
+        <span class="os-win__resize" aria-hidden="true"></span>
+      </article>
+
+      <!-- Window 3: zsh — hasan@nodeveil -->
+      <article class="os-win os-win--terminal" data-win="terminal" aria-label="zsh terminal">
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close terminal">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize terminal">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize terminal" aria-pressed="false">□</button>
+          </div>
+          <span class="os-win__title">zsh — hasan@nodeveil</span>
+          <span class="os-win__meta">ttys001</span>
+        </header>
+        <div class="os-win__body os-term mono">
+          <div class="os-term__out" id="os-term-out" role="log" aria-live="polite">
+            <div class="os-term__line">Last login: today on ttys001 — Nodeveil Edge</div>
+            <div class="os-term__line is-dim">Try `neofetch`, `ls`, `open cvegrid`, or `fluid`. Tab completes · Ctrl+K opens launcher.</div>
+          </div>
+          <form class="os-term__form" id="os-term-form" autocomplete="off">
+            <label class="sr-only" for="os-term-input">Terminal command</label>
+            <span class="os-term__prompt" aria-hidden="true">hasan@nodeveil ~ %</span>
+            <input id="os-term-input" class="os-term__input mono" type="text" placeholder="neofetch" spellcheck="false">
+          </form>
+        </div>
+        <span class="os-win__resize" aria-hidden="true"></span>
+      </article>
+
+      <!-- Window 4: ~/contact.vcf (Opens from Dock) -->
+      <article class="os-win os-win--contact" data-win="contact" aria-label="contact.vcf" hidden>
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close contact">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize contact">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize contact" aria-pressed="false">□</button>
+          </div>
+          <span class="os-win__title">~/contact.vcf</span>
+          <span class="os-win__meta">DIRECT</span>
+        </header>
+        <div class="os-win__body os-contact">
+          <p class="os-contact__text">Available for systems architecture, backend engineering, and security reviews. Usually reply within 24h.</p>
+          <div class="os-contact__row mono">
+            <a href="mailto:hello@hasancicek.dev">hello@hasancicek.dev</a>
+            <button type="button" class="os-btn" data-os-copy>Copy</button>
+          </div>
+          <div class="os-contact__row mono">
+            <a href="https://github.com/cicekhasann" target="_blank" rel="noopener noreferrer">github.com/cicekhasann ↗</a>
+            <span>Turkish · English</span>
+          </div>
+        </div>
+        <span class="os-win__resize" aria-hidden="true"></span>
+      </article>
+
+      <!-- Window 5: nvim Code Viewer (Opens when clicking a file in ~/projects) -->
+      <article class="os-win os-win--viewer" data-win="viewer" aria-label="nvim code viewer" hidden>
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close code viewer">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize code viewer">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize code viewer" aria-pressed="false">□</button>
+          </div>
+          <span class="os-win__title" data-viewer-title>nvim — main.go</span>
+          <span class="os-win__meta" data-viewer-meta>RO</span>
+        </header>
+        <div class="os-win__body os-code mono" id="os-viewer-code"></div>
+        <footer class="os-viewer__foot mono">
+          <span>NORMAL · UTF-8</span>
+          <a data-viewer-gh href="https://github.com/cicekhasann" target="_blank" rel="noopener noreferrer">View full repo ↗</a>
+        </footer>
+        <span class="os-win__resize" aria-hidden="true"></span>
+      </article>
+
+      <!-- Window 6: htop System Monitor -->
+      <article class="os-win os-win--htop" data-win="htop" aria-label="htop process monitor" hidden>
+        <header class="os-win__bar mono">
+          <div class="os-win__controls">
+            <button type="button" class="os-win__btn os-win__btn--close" data-win-close aria-label="Close htop">×</button>
+            <button type="button" class="os-win__btn" data-win-min aria-label="Minimize htop">–</button>
+            <button type="button" class="os-win__btn" data-win-max aria-label="Maximize htop" aria-pressed="false">□</button>
+          </div>
+          <span class="os-win__title">htop — nodeveil.kovan</span>
+          <span class="os-win__meta" data-htop-fps>60 FPS</span>
+        </header>
+        <div class="os-win__body os-htop mono">
+          <div class="os-htop__bars" id="os-htop-bars"></div>
+          <div class="os-htop__head">
+            <span>PID</span><span>USER</span><span>CPU%</span><span>MEM%</span><span>COMMAND</span>
+          </div>
+          <div class="os-htop__procs" id="os-htop-procs"></div>
+        </div>
+        <span class="os-win__resize" aria-hidden="true"></span>
+      </article>
+    </div>
+
+    <!-- Floating Bottom Dock -->
+    <nav class="os-dock mono" aria-label="Desktop applications">
+      <button type="button" class="os-dock__btn" data-os-open="about">
+        <span class="os-dock__label">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3.5 2.5h6l3 3v8h-9z"/><path d="M9.5 2.5v3h3"/></svg>
+          <span>about.txt</span>
+        </span>
+        <i class="os-dock__dot" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="os-dock__btn" data-os-open="projects">
+        <span class="os-dock__label">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 4.5h4.5l1.5 1.5h6v7.5H2z"/></svg>
+          <span>projects/</span>
+        </span>
+        <i class="os-dock__dot" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="os-dock__btn" data-os-open="terminal">
+        <span class="os-dock__label">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M5 6.5 7.5 8 5 9.5M8.5 9.5h2.5"/></svg>
+          <span>zsh</span>
+        </span>
+        <i class="os-dock__dot" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="os-dock__btn" data-os-open="htop">
+        <span class="os-dock__label">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M2 10h2.5l2-5 3 7 2-4H14"/></svg>
+          <span>htop</span>
+        </span>
+        <i class="os-dock__dot" aria-hidden="true"></i>
+      </button>
+      <button type="button" class="os-dock__btn" data-os-open="contact">
+        <span class="os-dock__label">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3.5" width="12" height="9" rx="1.5"/><path d="m2.5 4.5 5.5 4 5.5-4"/></svg>
+          <span>contact.vcf</span>
+        </span>
+        <i class="os-dock__dot" aria-hidden="true"></i>
+      </button>
+      <span class="os-dock__sep" aria-hidden="true"></span>
+      <button type="button" class="os-dock__btn os-dock__btn--subtle" data-os-palette title="Command Palette (Ctrl+K)">⌘K</button>
+      <button type="button" class="os-dock__btn os-dock__btn--subtle" data-os-reset title="Reset window positions">Reset</button>
+      <button type="button" class="os-dock__btn os-dock__btn--subtle" data-view-btn="studio" title="Switch back to Studio">Studio</button>
+    </nav>
+
+    <!-- Command Palette (Ctrl+K / Cmd+K) -->
+    <div id="os-palette" class="os-palette" role="dialog" aria-modal="true" aria-label="Command palette" hidden>
+      <div class="os-palette__box mono">
+        <div class="os-palette__top">
+          <span class="os-palette__prompt" aria-hidden="true">&gt;</span>
+          <input id="os-palette-input" class="os-palette__input mono" type="text" placeholder="Type a command, window, project, or theme..." autocomplete="off" spellcheck="false">
+          <kbd class="os-palette__esc">ESC</kbd>
+        </div>
+        <ul id="os-palette-list" class="os-palette__list"></ul>
+      </div>
+    </div>
+
+    <!-- Desktop Right-Click Context Menu -->
+    <div id="os-ctx" class="os-ctx mono" role="menu" hidden>
+      <button type="button" role="menuitem" data-ctx-action="terminal">Open Terminal</button>
+      <button type="button" role="menuitem" data-ctx-action="projects">Open Projects</button>
+      <button type="button" role="menuitem" data-ctx-action="htop">Open htop Monitor</button>
+      <button type="button" role="menuitem" data-ctx-action="palette">Command Palette <span>⌘K</span></button>
+      <div class="os-ctx__sep" aria-hidden="true"></div>
+      <button type="button" role="menuitem" data-ctx-action="fluid">Fluid Burst</button>
+      <button type="button" role="menuitem" data-ctx-action="reset">Reset Windows</button>
+      <button type="button" role="menuitem" data-ctx-action="studio">Switch to Studio</button>
+    </div>
+  </section>
+
+  <!-- ====================================================================
        AUTHENTIC UNIX TERMINAL SHELL
        ==================================================================== -->
   <div id="sandbox-modal" class="sandbox-modal" role="dialog" aria-modal="true" aria-hidden="true">
@@ -907,8 +1157,9 @@
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 
   <!-- Core Portfolio Scripts -->
-  <script defer src="ascii-field.js?v=202611110047"></script>
-  <script defer src="script.js?v=202611110047"></script>
+  <script defer src="fluid-background.js?v=20261221h"></script>
+  <script defer src="desktop-os.js?v=20261221g"></script>
+  <script defer src="script.js?v=20261221k"></script>
   <script defer src="hasan-scene.js?v=20261111b"></script>
 </body>
 </html>
