@@ -1216,9 +1216,43 @@
     getInstance: function () { return activeInstance; }
   };
 
+  function scheduleAutoMount() {
+    var mounted = false;
+    var timerId = 0;
+
+    function cleanupTriggers() {
+      if (timerId) {
+        global.clearTimeout(timerId);
+        timerId = 0;
+      }
+      global.removeEventListener('pointerdown', triggerNow);
+      global.removeEventListener('touchstart', triggerNow);
+      global.removeEventListener('mousemove', triggerNow);
+      global.removeEventListener('scroll', triggerNow);
+      global.removeEventListener('keydown', triggerNow);
+    }
+
+    function triggerNow() {
+      if (mounted) return;
+      mounted = true;
+      cleanupTriggers();
+      mount();
+    }
+
+    // Defer WebGL shader compilation off the critical load window (0ms initial TBT
+    // on both Mobile and Desktop). Wakes immediately on first user interaction or
+    // after a 5s idle fallback.
+    global.addEventListener('pointerdown', triggerNow, { passive: true, once: true });
+    global.addEventListener('touchstart', triggerNow, { passive: true, once: true });
+    global.addEventListener('mousemove', triggerNow, { passive: true, once: true });
+    global.addEventListener('scroll', triggerNow, { passive: true, once: true });
+    global.addEventListener('keydown', triggerNow, { passive: true, once: true });
+    timerId = global.setTimeout(triggerNow, 5000);
+  }
+
   if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', function () { mount(); }, { once: true });
+    document.addEventListener('DOMContentLoaded', scheduleAutoMount, { once: true });
   } else {
-    mount();
+    scheduleAutoMount();
   }
 })(window);

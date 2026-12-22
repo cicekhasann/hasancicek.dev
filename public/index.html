@@ -37,12 +37,13 @@
   <!-- Fonts: Space Grotesk (display) · Plus Jakarta Sans (body) · JetBrains Mono (code/meta) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap"></noscript>
 
   <!-- Preload hero portrait -->
   <link rel="preload" as="image" href="assets/portre-titanium.webp?v=20261110b" type="image/webp" fetchpriority="high">
 
-  <link rel="stylesheet" href="styles.css?v=20261221k">
+  <link rel="stylesheet" href="styles.css?v=20261222b">
 
   <!-- Pre-paint JS & Theme/View flags -->
   <script>
@@ -56,7 +57,8 @@
         var v = qs.get('view') || localStorage.getItem('hc-view') || 'studio';
         if (v === 'os') d.setAttribute('data-view', 'os');
       } catch (e) {}
-      if (location.search.indexOf('noloader') === -1 && location.search.indexOf('noswarm') === -1) {
+      var isMobile = window.innerWidth <= 768;
+      if (!isMobile && location.search.indexOf('noloader') === -1 && location.search.indexOf('noswarm') === -1) {
         d.classList.add('is-loading');
       }
     })();
@@ -142,7 +144,7 @@
     <div class="site-header__inner">
       <a class="brand" href="#top" aria-label="Hasan Çiçek — home">
         <span class="brand__mark">
-          <img src="assets/logo-white.png?v=20261111b" alt="" width="36" height="36" decoding="async">
+          <img src="assets/logo-white.png?v=20261111b" alt="" width="36" height="36" fetchpriority="high" decoding="async">
         </span>
         <span class="brand__name">hasancicek<span class="brand__tld">.dev</span></span>
       </a>
@@ -1157,9 +1159,9 @@
   <script defer src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/ScrollTrigger.min.js"></script>
 
   <!-- Core Portfolio Scripts -->
-  <script defer src="fluid-background.js?v=20261221h"></script>
+  <script defer src="fluid-background.js?v=20261222b"></script>
   <script defer src="desktop-os.js?v=20261221g"></script>
-  <script defer src="script.js?v=20261221k"></script>
+  <script defer src="script.js?v=20261222"></script>
   <script defer src="hasan-scene.js?v=20261111b"></script>
 </body>
 </html>

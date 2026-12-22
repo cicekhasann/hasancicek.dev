@@ -88,7 +88,8 @@
   let lenis = null;
 
   function initSmoothScroll() {
-    if (reducedMotion || typeof window.Lenis !== 'function') return;
+    var isTouchMobile = window.innerWidth <= 768 || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+    if (reducedMotion || isTouchMobile || typeof window.Lenis !== 'function') return;
     lenis = new window.Lenis({
       duration: 1.15,
       easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
