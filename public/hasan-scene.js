@@ -26,8 +26,8 @@ try{
   var conn=navigator.connection; if(conn && conn.saveData){ root.setAttribute('data-hasan-static',''); return; }
 }catch(e){}
 
-// Lazy-boot 3D WebGL scene only when #hasan-showcase nears the viewport
-// (prevents 18s+ Desktop TBT & eager 5x WebP downloads while above the fold or in OS mode)
+// Lazy-boot 3D WebGL scene only after the user scrolls toward #hasan-showcase
+// (prevents eager 4-pass WebGL & 5x WebP downloads at scrollY === 0 on Desktop)
 var booted=false;
 function startWhenNear(){
   if(booted) return;
@@ -36,19 +36,33 @@ function startWhenNear(){
   bootScene();
 }
 
-if('IntersectionObserver' in window){
-  var io=new IntersectionObserver(function(entries){
-    for(var k=0;k<entries.length;k++){
-      if(entries[k].isIntersecting){
-        io.disconnect();
-        startWhenNear();
-        break;
+function armObserver(){
+  if(booted) return;
+  if('IntersectionObserver' in window){
+    var io=new IntersectionObserver(function(entries){
+      for(var k=0;k<entries.length;k++){
+        if(entries[k].isIntersecting){
+          io.disconnect();
+          startWhenNear();
+          break;
+        }
       }
-    }
-  },{rootMargin:'450px 0px'});
-  io.observe(root);
+    },{rootMargin:'120px 0px'});
+    io.observe(root);
+  }else{
+    startWhenNear();
+  }
+}
+
+if((window.scrollY||0)>40){
+  armObserver();
 }else{
-  window.addEventListener('scroll',startWhenNear,{passive:true,once:true});
+  window.addEventListener('scroll',function onFirstScroll(){
+    if((window.scrollY||0)>40){
+      window.removeEventListener('scroll',onFirstScroll);
+      armObserver();
+    }
+  },{passive:true});
 }
 
 function bootScene(){

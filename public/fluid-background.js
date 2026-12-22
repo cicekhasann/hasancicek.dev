@@ -1241,13 +1241,13 @@
 
     // Defer WebGL shader compilation off the critical load window (0ms initial TBT
     // on both Mobile and Desktop). Wakes immediately on first user interaction or
-    // after a 5s idle fallback.
+    // after a 6.5s idle fallback.
     global.addEventListener('pointerdown', triggerNow, { passive: true, once: true });
     global.addEventListener('touchstart', triggerNow, { passive: true, once: true });
     global.addEventListener('mousemove', triggerNow, { passive: true, once: true });
     global.addEventListener('scroll', triggerNow, { passive: true, once: true });
     global.addEventListener('keydown', triggerNow, { passive: true, once: true });
-    timerId = global.setTimeout(triggerNow, 5000);
+    timerId = global.setTimeout(triggerNow, 6500);
   }
 
   if (document.readyState === 'loading') {
