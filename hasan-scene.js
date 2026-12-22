@@ -26,6 +26,32 @@ try{
   var conn=navigator.connection; if(conn && conn.saveData){ root.setAttribute('data-hasan-static',''); return; }
 }catch(e){}
 
+// Lazy-boot 3D WebGL scene only when #hasan-showcase nears the viewport
+// (prevents 18s+ Desktop TBT & eager 5x WebP downloads while above the fold or in OS mode)
+var booted=false;
+function startWhenNear(){
+  if(booted) return;
+  if(document.documentElement.getAttribute('data-view')==='os') return;
+  booted=true;
+  bootScene();
+}
+
+if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(entries){
+    for(var k=0;k<entries.length;k++){
+      if(entries[k].isIntersecting){
+        io.disconnect();
+        startWhenNear();
+        break;
+      }
+    }
+  },{rootMargin:'450px 0px'});
+  io.observe(root);
+}else{
+  window.addEventListener('scroll',startWhenNear,{passive:true,once:true});
+}
+
+function bootScene(){
 var canvas=root.querySelector('.hasan-gl');
 var track=root;
 var capEl=root.querySelector('[data-hasan-caption]') || root.querySelector('.hasan-caption');
@@ -382,5 +408,6 @@ function frame(t){
   gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,null);
 
   requestAnimationFrame(frame);
+}
 }
 })();
